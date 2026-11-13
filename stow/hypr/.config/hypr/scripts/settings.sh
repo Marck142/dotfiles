@@ -19,9 +19,9 @@ printf "\n  => Выберите настройки для изменения\n  
 echo
 _hyprland_choice=$(gum choose \
     --header "Выберите настройки:" \
-    --header.foreground "#ecb8d4" \
+    --header.foreground "#d8d5d5" \
     --no-limit \
-    --cursor.foreground "#ecb8d4" \
+    --cursor.foreground "#d8d5d5" \
     "размер рамки" \
     "скругление" \
     "внутренний отступ" \

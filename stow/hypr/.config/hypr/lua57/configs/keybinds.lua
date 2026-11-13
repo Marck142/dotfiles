@@ -50,6 +50,7 @@ hl.bind("SUPER + CTRL + R", hl.dsp.exec_cmd("hyprctl reload && notify-send \"Don
 hl.bind("SUPER + SHIFT + U", hl.dsp.exec_cmd(scriptsDir .. "/systemupdate.sh --update"))
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(scriptsDir .. "/startup.sh &> /dev/null"))
 hl.bind("SUPER + s", hl.dsp.exec_cmd("kitty --title settings --hold sh -c \"" .. luaScriptsDir .. "/settings.sh\""))
+hl.bind("SUPER + CTRL + s", hl.dsp.exec_cmd("kitty --title OpenCode bash \"" .. scriptsDir .. "/opencode-menu.sh\""))
 hl.bind("SUPER + T", hl.dsp.exec_cmd(scriptsDir .. "/dark_light.sh"))
 hl.bind("SUPER + ALT + U", hl.dsp.exec_cmd("kitty sh -c \"" .. scriptsDir .. "/uninstall.sh\""))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(luaScriptsDir .. "/animations_toggle.sh"))

@@ -16,10 +16,10 @@ printf "\n"
 
 # asking for confirmation.
 choice=$(gum confirm "Would you like to," \
-        --prompt.foreground "#ecb8d4" \
+        --prompt.foreground "#d8d5d5" \
         --affirmative "Update now!" \
-        --selected.background "#ecb8d4" \
-        --selected.foreground "#0E0711" \
+        --selected.background "#d8d5d5" \
+        --selected.foreground "#030202" \
         --negative "Skip updating!"
         )
 
@@ -41,7 +41,7 @@ if [ $? -eq 0 ]; then
 else
     gum spin \
         --spinner dot \
-        --spinner.foreground "#ecb8d4" \
+        --spinner.foreground "#d8d5d5" \
         --title "Skipping updating your system..." -- \
         sleep 2
 fi
