@@ -1,79 +1,134 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-display() {
-    printf '\n  ╔═╗┌─┐┌─┐┌┐┌╔═╗┌─┐┌┬┐┌─┐\n  ║ ║├─┘├┤ │││║  │ │ ││├┤\n  ╚═╝┴  └─┘┘└┘╚═╝└─┘─┴┘└─┘\n  ──────────────────────────\n\n'
+theme="$HOME/.config/rofi/themes/rofi-hypr-menu.rasi"
+accent="#edbdcf"
+muted="#8e909a"
+
+menu() {
+    local prompt="$1" message="$2" items="$3"
+    message="<span foreground='$accent' weight='bold'>OPENCODE</span>  <span foreground='$muted'>·  $message</span>"
+    printf '%b\n' "$items" | rofi -dmenu -i -no-custom \
+        -config "$theme" -p "$prompt" -mesg "$message"
 }
 
 fail() {
-    printf '\n%s\nНажмите Enter для выхода...' "$1" >&2
-    read -r
+    rofi -e "$1" -config "$theme"
     exit 1
 }
 
-for cmd in gum jq opencode; do
+pick_project_dir() {
+    local current="$HOME" message choice name dir parent
+    local show_hidden=0
+    local -a dirs options
+
+    while :; do
+        shopt -s nullglob dotglob
+        dirs=("$current"/*/)
+        shopt -u nullglob dotglob
+
+        options=()
+        parent=$(dirname -- "$current")
+
+        for dir in "${dirs[@]}"; do
+            name=${dir%/}
+            name=${name##*/}
+            if (( ! show_hidden )) && [[ "$name" == .* ]]; then
+                continue
+            fi
+            options+=("  $name")
+        done
+
+        [[ "$current" == / ]] || options+=("↑  На уровень выше")
+        options+=("✓  Выбрать эту папку")
+
+        if (( ! show_hidden )); then
+            options+=("Показать скрытые папки")
+        else
+            options+=("Скрыть скрытые папки")
+        fi
+
+        message="Папка: $current  ·  Enter — открыть, Esc — отмена"
+        choice=$(printf '%s\n' "${options[@]}" | rofi -dmenu -i -no-custom \
+            -config "$theme" -p "Проект" -mesg "$message") || return 1
+
+        case "$choice" in
+            "✓  Выбрать эту папку")
+                printf '%s\n' "$current"
+                return 0
+                ;;
+            "↑  На уровень выше") current="$parent" ;;
+            "Показать скрытые папки") show_hidden=1 ;;
+            "Скрыть скрытые папки") show_hidden=0 ;;
+            *)
+                name=${choice#  }
+                [[ -n "$name" && -d "$current/$name" ]] || return 1
+                current=$(realpath -- "$current/$name") || return 1
+                ;;
+        esac
+    done
+}
+
+for cmd in rofi jq opencode kitty; do
     command -v "$cmd" >/dev/null || fail "Не найдена команда: $cmd"
 done
 
-display
-choice=$(gum choose --header "Что сделать?" --header.foreground 4 \
-    --cursor.foreground 4 "Новый чат" "Существующий чат" "Удалить чат" "Отмена") || exit 0
+choice=$(menu "OpenCode" "Проекты и сессии" \
+    "Новый чат\nПродолжить чат\nУдалить чат\nВыход") || exit 0
 
 session_id=""
 case "$choice" in
     "Новый чат")
-        while :; do
-            path=$(gum input --header "Папка проекта (пусто — домашняя папка)" \
-                --placeholder "Например: ~/projects/my-app") || exit 0
-            case "$path" in
-                ""|'~') path="$HOME" ;;
-                '~/'*) path="$HOME/${path:2}" ;;
-            esac
-            if [[ -d "$path" ]]; then
-                project=$(realpath -- "$path") || fail "Не удалось определить путь к папке."
-                break
-            fi
-            printf '\nПапка не найдена: %s\n' "$path" >&2
-        done
+        project=$(pick_project_dir) || exit 0
         ;;
-    "Существующий чат"|"Удалить чат")
-        printf '\nЗагружаю чаты...\n' >&2
+    "Продолжить чат"|"Удалить чат")
         sessions=$(opencode session list --format json) || fail "Не удалось получить список чатов."
-        entries=$(jq -r '.[] | [.id, (.title // "Без названия" | gsub("[\t\r\n]"; " ")), (.directory // "" | gsub("[\t\r\n]"; " "))] | @tsv' <<< "$sessions") || fail "Не удалось прочитать список чатов."
+        entries=$(jq -r 'to_entries[] | "\(.key + 1) · \(.value.title // "Без названия" | gsub("[\t\r\n]"; " ")) — \(.value.directory // "папка неизвестна" | gsub("[\t\r\n]"; " "))"' <<< "$sessions") || fail "Не удалось прочитать список чатов."
         [[ -n "$entries" ]] || fail "Сохранённые чаты не найдены."
-        selected=$(gum filter --header "Выберите чат (можно искать по названию или папке)" \
-            --header.foreground 4 --indicator.foreground 4 --match.foreground 4 \
-            --placeholder "Поиск..." <<< "$entries") || exit 0
-        session_id=${selected%%$'\t'*}
+        mapfile -t session_ids < <(jq -r '.[].id' <<< "$sessions")
+
+        message="<span foreground='$accent' weight='bold'>OPENCODE</span>  <span foreground='$muted'>·  Найдите чат по названию или папке</span>"
+        selected=$(printf '%s\n' "$entries" | rofi -dmenu -i -no-custom \
+            -config "$theme" -p "Сессии" -mesg "$message") || exit 0
+        [[ -n "$selected" ]] || exit 0
+        selected_index=${selected%% · *}
+        [[ "$selected_index" =~ ^[0-9]+$ ]] || fail "Не удалось определить выбранный чат."
+        session_id=${session_ids[selected_index - 1]:-}
+        [[ -n "$session_id" ]] || fail "Выбранный чат не найден."
+
         if [[ "$choice" == "Удалить чат" ]]; then
             title=$(jq -r --arg id "$session_id" '.[] | select(.id == $id) | .title // "Без названия"' <<< "$sessions")
-            printf '\nЧат: %s\n' "$title"
-            gum confirm --default=false "Удалить этот чат?" || exit 0
+            confirm=$(printf '%s\n' "Оставить" "Удалить чат" | rofi -dmenu -i -no-custom \
+                -config "$theme" -p "Подтверждение" \
+                -mesg "Удалить сессию «$title»? Это действие нельзя отменить.") || exit 0
+            [[ "$confirm" == "Удалить чат" ]] || exit 0
             opencode session delete "$session_id" || fail "Не удалось удалить чат."
-            printf '\nЧат удалён. Нажмите Enter для выхода...'
-            read -r
+            rofi -e "Чат «$title» удалён." -config "$theme"
             exit 0
         fi
+
         project=$(jq -r --arg id "$session_id" '.[] | select(.id == $id) | .directory // empty' <<< "$sessions")
         [[ -d "$project" ]] || fail "Папка чата недоступна: $project"
         ;;
     *) exit 0 ;;
 esac
 
-choice=$(gum choose --header "Модель" --header.foreground 4 \
-    --cursor.foreground 4 "По умолчанию" "Выбрать модель" "Отмена") || exit 0
+model_choice=$(menu "Модель" "Выберите модель для сессии" \
+    "По умолчанию\nВыбрать модель\nОтмена") || exit 0
+
 args=()
-case "$choice" in
+case "$model_choice" in
     "Выбрать модель")
-        printf '\nЗагружаю модели...\n' >&2
         models=$(opencode models) || fail "Не удалось получить список моделей."
         [[ -n "$models" ]] || fail "Доступные модели не найдены."
-        model=$(gum filter --header "Выберите модель" --header.foreground 4 \
-            --indicator.foreground 4 --match.foreground 4 --placeholder "Поиск модели..." <<< "$models") || exit 0
+        model_message="<span foreground='$accent' weight='bold'>OPENCODE</span>  <span foreground='$muted'>·  Поиск модели по названию или провайдеру</span>"
+        model=$(printf '%s\n' "$models" | rofi -dmenu -i -no-custom \
+            -config "$theme" -p "Модель" \
+            -mesg "$model_message") || exit 0
+        [[ -n "$model" ]] || exit 0
         args+=(--model "$model")
         ;;
     "Отмена") exit 0 ;;
 esac
 
 [[ -z "$session_id" ]] || args+=(--session "$session_id")
-cd -- "$project" || fail "Не удалось открыть папку: $project"
-exec opencode "${args[@]}"
+exec kitty --title OpenCode --directory "$project" opencode "${args[@]}"

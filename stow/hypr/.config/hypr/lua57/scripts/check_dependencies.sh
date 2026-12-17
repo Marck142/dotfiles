@@ -27,7 +27,7 @@ CRITICAL=(
 
 # Опциональные зависимости
 OPTIONAL=(
-    "Gum (для settings.sh):gum"
+    "Gum (для вспомогательных меню):gum"
     "JQ (для wallpaper):jq"
     "Thunar:thunar"
     "Yazi:yazi"

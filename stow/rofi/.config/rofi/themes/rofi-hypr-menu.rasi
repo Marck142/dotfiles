@@ -1,0 +1,97 @@
+configuration {
+    font: "JetBrainsMono Nerd Font 11";
+    show-icons: false;
+    hover-select: false;
+    matching: "fuzzy";
+    me-select-entry: "MouseSecondary";
+    me-accept-entry: "MousePrimary";
+}
+
+@import "~/.config/rofi/themes/rofi-colors.rasi"
+@import "~/.config/rofi/rofi-vars.rasi"
+
+window {
+    width: 620px;
+    location: center;
+    anchor: center;
+    fullscreen: false;
+    border: 1px;
+    border-color: @selected-normal-background;
+    border-radius: 20px;
+    background-color: @background;
+}
+
+mainbox {
+    padding: 22px;
+    spacing: 12px;
+    background-color: transparent;
+    children: [ "message", "inputbar", "listview" ];
+}
+
+message {
+    padding: 4px 8px 10px 8px;
+    background-color: transparent;
+    text-color: @foreground;
+}
+
+textbox {
+    background-color: transparent;
+    text-color: @foreground;
+    vertical-align: 0.5;
+    horizontal-align: 0.0;
+    markup: true;
+}
+
+inputbar {
+    padding: 12px 14px;
+    spacing: 10px;
+    border-radius: 12px;
+    background-color: @normal-background;
+    text-color: @foreground;
+    children: [ "prompt", "entry" ];
+}
+
+prompt {
+    text-color: @selected-normal-background;
+    background-color: transparent;
+}
+
+entry {
+    background-color: transparent;
+    text-color: @foreground;
+    placeholder: "Поиск или ввод значения…";
+    placeholder-color: #8e909a;
+    cursor: text;
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    spacing: 5px;
+    padding: 2px;
+    scrollbar: false;
+    background-color: transparent;
+}
+
+element {
+    padding: 11px 13px;
+    border-radius: 10px;
+    background-color: transparent;
+    text-color: @foreground;
+}
+
+element selected.normal {
+    background-color: @selected-normal-background;
+    text-color: @selected-normal-foreground;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    vertical-align: 0.5;
+}
+
+error-message {
+    background-color: @background;
+    text-color: @foreground;
+}

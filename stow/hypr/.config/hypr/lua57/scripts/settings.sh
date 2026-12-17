@@ -1,137 +1,110 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-display() {
-    cat << EOF
-            ╔═╗┬ ┬┌─┐┌┐┌┌─┐┌─┐  ╔═╗┌─┐┌┬┐┌┬┐┬┌┐┌┌─┐┌─┐            
-            ║  ├─┤├─┤││││ ┬├┤   ╚═╗├┤  │  │ │││││ ┬└─┐            
-────────────╚═╝┴ ┴┴ ┴┘└┘└─┘└─┘  ╚═╝└─┘ ┴  ┴ ┴┘└┘└─┘└─┘────────────
-EOF
+theme="$HOME/.config/rofi/themes/rofi-hypr-menu.rasi"
+setting="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../configs" && pwd)/configs.lua"
+rofi_vars="$HOME/.config/rofi/rofi-vars.rasi"
+dunst="$HOME/.config/dunst/dunstrc"
+changed=0
+
+current_value() {
+    awk -F= -v key="$1" '
+        {
+            name = $1
+            gsub(/[[:space:]]/, "", name)
+            if (name == key) {
+                value = $2
+                gsub(/[[:space:],]/, "", value)
+                print value
+                exit
+            }
+        }
+    ' "$setting"
 }
 
-# Скрипт для настройки ширины рамки и скругления окон
-setting="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../configs" && pwd)/configs.lua"
-rofiVars="$HOME/.config/rofi/rofi-vars.rasi"
-dunst="$HOME/.config/dunst/dunstrc"
+menu() {
+    local prompt="$1" message="$2" options="$3" selected
+    message="<span foreground='#edbdcf' weight='bold'>ВНЕШНИЙ ВИД</span>  <span foreground='#8e909a'>·  $message</span>"
+    selected=$(printf '%s\n' "$options" | rofi -dmenu -i -no-custom -markup-rows \
+        -config "$theme" -p "$prompt" -mesg "$message") || return 1
+    printf '%s' "$selected"
+}
 
-# Функция gum для выбора нескольких настроек
-display
-printf "\n  => Выберите настройки для изменения\n  -> Выбирайте клавишей ПРОБЕЛ\n"
-echo
-_hyprland_choice=$(gum choose \
-    --header "Выберите настройки:" \
-    --header.foreground "#edbdcf" \
-    --no-limit \
-    --cursor.foreground "#edbdcf" \
-    "размер рамки" \
-    "скругление" \
-    "внутренний отступ" \
-    "внешний отступ" \
-    "размытие" \
-    "прозрачность" \
-    "тень" \
-    "отмена"
-)
+edit_value() {
+    local key="$1" label="$2" hint="$3" pattern="$4" existing value
+    existing=$(current_value "$key")
+    value=$(printf '\n' | rofi -dmenu -i -filter "$existing" \
+        -config "$theme" -p "$label" \
+        -mesg "Сейчас: $existing  ·  $hint") || return 1
 
-# Преобразуем строку с переносами в массив
-IFS=$'\n' read -rd '' -a primary_choice <<<"$_hyprland_choice"
+    if [[ ! "$value" =~ $pattern ]]; then
+        rofi -e "Неверное значение: $value" -config "$theme"
+        return 0
+    fi
+    [[ "$value" != "$existing" ]] || return 0
 
-# Выход если выбрана отмена
-if [[ -n "$_hyprland_choice" && "${primary_choice[*]}" =~ "отмена" ]]; then
-    exit 0
-fi
+    case "$key" in
+        border)
+            sed -i "s/^[[:space:]]*border = .*/    border = $value,/" "$setting"
+            sed -i "s/frame_width = .*/frame_width = $value/" "$dunst"
+            sed -i "s/border-size: .*/border-size: ${value}px;/" "$rofi_vars"
+            ;;
+        rounding)
+            sed -i "s/^[[:space:]]*rounding = .*/    rounding = $value,/" "$setting"
+            sed -i "s/radius: .*/radius: ${value}px;/" "$rofi_vars"
+            sed -i "s/radius-second: .*/radius-second: $((value / 2))px;/" "$rofi_vars"
+            sed -i "s/^[[:space:]]*corner_radius[[:space:]]*= .*/corner_radius = $((value / 2))/" "$dunst"
+            ;;
+        inner_gap|outer_gap|blur_size|blur_passes|opacity_act|opacity_deact|shadow_range)
+            sed -i "s/^[[:space:]]*$key = .*/    $key = $value,/" "$setting"
+            ;;
+    esac
+    changed=1
+}
 
-# Обрабатываем каждый выбранный пункт
-for user_choice in "${primary_choice[@]}"; do
-    clear
-    case "$user_choice" in
-    "размер рамки")
-        printf "\n[ <> ]\nНастройка размера рамки...\n\n"
-        borderSize=$(gum input --placeholder "Введите ширину рамки...")
-        while ! [[ "$borderSize" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            borderSize=$(gum input --placeholder "Введите ширину рамки...")
-        done
-        sed -i "s/^[[:space:]]*border = .*/    border = $borderSize,/g" "$setting"
-        sed -i "s/frame_width = .*/frame_width = $borderSize/g" "$dunst"
-        sed -i "s/border-size: .*/border-size: ${borderSize}px;/g" "$rofiVars"
-        ;;
-    "скругление")
-        printf "\n[ <> ]\nНастройка скругления рамки...\n\n"
-        rounding=$(gum input --placeholder "Введите радиус скругления...")
-        while ! [[ "$rounding" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            rounding=$(gum input --placeholder "Введите радиус скругления...")
-        done
-        sed -i 's/^[[:space:]]*rounding = .*/    rounding = '"$rounding"',/g' "$setting"
-        sed -i "s/radius: .*/radius: ${rounding}px;/g" "$rofiVars"
-        sed -i "s/radius-second: .*/radius-second: $((rounding / 2))px;/g" "$rofiVars"
-        sed -i "s/^[[:space:]]*corner_radius[[:space:]]*= .*/corner_radius = $((rounding / 2))/g" "$dunst"
-        ;;
-    "внутренний отступ")
-        printf "\n[ <> ]\nНастройка внутреннего отступа...\n\n"
-        gaps_in=$(gum input --placeholder "Введите внутренний отступ...")
-        while ! [[ "$gaps_in" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            gaps_in=$(gum input --placeholder "Введите внутренний отступ...")
-        done
-        sed -i "s/^[[:space:]]*inner_gap = .*/    inner_gap = $gaps_in,/g" "$setting"
-        ;;
-    "внешний отступ")
-        printf "\n[ <> ]\nНастройка внешнего отступа...\n\n"
-        gaps_out=$(gum input --placeholder "Введите внешний отступ...")
-        while ! [[ "$gaps_out" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            gaps_out=$(gum input --placeholder "Введите внешний отступ...")
-        done
-        sed -i "s/^[[:space:]]*outer_gap = .*/    outer_gap = $gaps_out,/g" "$setting"
-        ;;
-    "размытие")
-        printf "\n[ <> ]\nНастройка размытия...\n\n"
-        _blur_size=$(gum input --placeholder "Введите размер размытия...")
-        while ! [[ "$_blur_size" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            _blur_size=$(gum input --placeholder "Введите размер размытия...")
-        done
-            _blur_passes=$(gum input --placeholder "Введите количество проходов размытия...")
-        while ! [[ "$_blur_passes" =~ ^[0-9]+$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            _blur_passes=$(gum input --placeholder "Введите количество проходов размытия...")
-        done
-        sed -i "s/^[[:space:]]*blur_size = .*/    blur_size = $_blur_size,/g" "$setting"
-        sed -i "s/^[[:space:]]*blur_passes = .*/    blur_passes = $_blur_passes,/g" "$setting"
-        ;;
-    "прозрачность")
-        printf "\n[ <> ]\nНастройка прозрачности...\n\n"
-        _act_op=$(gum input --placeholder "Введите прозрачность активного окна (например: 0.9)...")
-        while ! [[ "$_act_op" =~ ^[0-9]+(\.[0-9]+)?$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            _act_op=$(gum input --placeholder "Введите прозрачность активного окна (например: 0.9)...")
-        done
-            _inact_op=$(gum input --placeholder "Введите прозрачность неактивного окна (например: 0.9)...")
-        while ! [[ "$_inact_op" =~ ^[0-9]+(\.[0-9]+)?$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            _inact_op=$(gum input --placeholder "Введите прозрачность неактивного окна (например: 0.9)...")
-        done
-        sed -i "s/^[[:space:]]*opacity_act = .*/    opacity_act = $_act_op,/g" "$setting"
-        sed -i "s/^[[:space:]]*opacity_deact = .*/    opacity_deact = $_inact_op,/g" "$setting"
-        ;;
-    "тень")
-        printf "\n[ <> ]\nНастройка дальности тени (0 — без тени)...\n\n"
-        _shd_rng=$(gum input --placeholder "Введите дальность тени...")
-        while ! [[ "$_shd_rng" =~ ^[0-9]+(\.[0-9]+)?$ ]]; do
-            printf "Неверный ввод. Пожалуйста, введите число.\n"
-            _shd_rng=$(gum input --placeholder "Введите дальность тени...")
-        done
-        sed -i "s/^[[:space:]]*shadow_range = .*/    shadow_range = $_shd_rng,/g" "$setting"
-        ;;
-    *)
-        echo "Неизвестный выбор: $user_choice"
-        ;;
+while :; do
+    border=$(current_value border)
+    rounding=$(current_value rounding)
+    inner_gap=$(current_value inner_gap)
+    outer_gap=$(current_value outer_gap)
+    blur_size=$(current_value blur_size)
+    blur_passes=$(current_value blur_passes)
+    opacity_act=$(current_value opacity_act)
+    opacity_deact=$(current_value opacity_deact)
+    shadow=$(current_value shadow_range)
+
+    options=$(printf '%s\n' \
+        "Рамка  <span foreground='#8e909a'>·  ${border} px</span>" \
+        "Скругление  <span foreground='#8e909a'>·  ${rounding} px</span>" \
+        "Отступ между окнами  <span foreground='#8e909a'>·  ${inner_gap} px</span>" \
+        "Отступ от края  <span foreground='#8e909a'>·  ${outer_gap} px</span>" \
+        "Размытие  <span foreground='#8e909a'>·  ${blur_size} px  /  ${blur_passes} прохода</span>" \
+        "Прозрачность  <span foreground='#8e909a'>·  ${opacity_act}  /  ${opacity_deact}</span>" \
+        "Тень  <span foreground='#8e909a'>·  ${shadow}</span>" \
+        "Готово")
+
+    choice=$(menu "Настройки" "Выберите параметр  ·  Esc — закрыть" "$options") || break
+
+    case "$choice" in
+        "Рамка"*) edit_value border "Толщина рамки" "Введите число в пикселях" '^[0-9]+$' || break ;;
+        "Скругление"*) edit_value rounding "Скругление углов" "Введите число в пикселях" '^[0-9]+$' || break ;;
+        "Отступ между окнами"*) edit_value inner_gap "Интервал между окнами" "Введите число в пикселях" '^[0-9]+$' || break ;;
+        "Отступ от края"*) edit_value outer_gap "Отступ от края экрана" "Введите число в пикселях" '^[0-9]+$' || break ;;
+        "Размытие"*)
+            edit_value blur_size "Размер размытия" "Введите число в пикселях" '^[0-9]+$' || break
+            edit_value blur_passes "Проходы размытия" "Введите целое число" '^[0-9]+$' || break
+            ;;
+        "Прозрачность"*)
+            edit_value opacity_act "Прозрачность активного окна" "Значение от 0 до 1" '^(0(\.[0-9]+)?|1(\.0+)?)$' || break
+            edit_value opacity_deact "Прозрачность неактивного окна" "Значение от 0 до 1" '^(0(\.[0-9]+)?|1(\.0+)?)$' || break
+            ;;
+        "Тень"*) edit_value shadow_range "Дальность тени" "0 отключает тень" '^[0-9]+(\.[0-9]+)?$' || break ;;
+        "Готово") break ;;
     esac
 done
 
-# Перезагружаем Hyprland
-printf "\n[ ** ] Перезагрузка конфигурации Hyprland...\n" && sleep 1
-killall dunst
-dunst &
-hyprctl reload
+if ((changed)); then
+    killall dunst 2>/dev/null || true
+    dunst &
+    hyprctl reload
+    rofi -e "Настройки сохранены и применены." -config "$theme"
+fi

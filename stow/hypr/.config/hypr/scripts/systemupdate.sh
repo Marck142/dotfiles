@@ -48,7 +48,7 @@ check_update() {
         if [ $upd -eq 0 ] ; then
             echo "{\"text\":\"$upd\", \"tooltip\":\"  Packages are up to date\"}"
         else
-            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Official $ofc\n󱓾 AUR $aur\n\nPress CTRL + U to update\"}"
+            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Official $ofc\n󱓾 AUR $aur\n\nНажмите Ctrl + U, чтобы обновить систему\"}"
             # update_notification "$update_sign" "Updates Available: $upd" "Main: $ofc\nAur: $aur"
         fi
 
@@ -60,7 +60,7 @@ check_update() {
         if [ $upd -eq 0 ] ; then
             echo "{\"text\":\"$upd\", \"tooltip\":\"  Packages are up to date\"}"
         else
-            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Updates Available: $upd\n\npress ctrl + u to update\"}"
+            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Updates Available: $upd\n\nНажмите Ctrl + U, чтобы обновить систему\"}"
             # update_notification "$update_sign" "Updates Available" "$upd packages"
         fi
 
@@ -75,7 +75,7 @@ check_update() {
         if [ $upd -eq 0 ] ; then
             echo "{\"text\":\"$upd\", \"tooltip\":\"  Packages are up to date\"}"
         else
-            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Updates Available: $upd\n\nPress CTRL + U to update\"}"
+            echo "{\"text\":\"$upd\", \"tooltip\":\"󱓽 Updates Available: $upd\n\nНажмите Ctrl + U, чтобы обновить систему\"}"
             # update_notification "$update_sign" "Updates Available" "$upd packages"
         fi
     fi
@@ -85,7 +85,7 @@ package_update() {
     if [ -n "$(command -v pacman)" ]; then
         aurhlpr=$(command -v yay || command -v paru)
         
-        kitty --title update sh -c "${upd_script}"
+        "${upd_script}"
         check_for_updates() {
             aur=$(${aurhlpr} -Qua | wc -l)
             ofc=$(checkupdates | wc -l)
@@ -114,7 +114,7 @@ package_update() {
         fi
     elif [ -n "$(command -v dnf)" ]; then
         # Run the update command and capture the return code
-        kitty --title update sh -c "${upd_script}"
+        "${upd_script}"
         
         # Calculate total available updates fedora
         upd=$(dnf check-update -q | grep -vE 'Last metadata expiration|^$' | wc -l)
@@ -130,7 +130,7 @@ package_update() {
         fi
 
     elif [ -n "$(command -v zypper)" ]; then
-        kitty --title update sh -c "${upd_script}"
+        "${upd_script}"
 
         # count the number of available updates
         ofc=$(zypper lu --best-effort | grep -c 'v  |')

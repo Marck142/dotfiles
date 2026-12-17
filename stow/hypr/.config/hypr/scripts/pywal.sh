@@ -63,26 +63,17 @@ copy_color "$HOME/.cache/wal/colors-waybar.css" "$HOME/.config/waybar/style/them
 # setting swaync colors
 command -v swaync >/dev/null && copy_color "$HOME/.cache/wal/colors-swaync.css" "$HOME/.config/swaync/colors.css"
 
-# updated system update gum colors.
-sysupd_script="$scripts_dir/pkgupdate.sh"
+# Rofi menu themes are loaded from rofi-colors.rasi at runtime.
 monitor_setup_script="$scripts_dir/monitor.sh"
-settings_script="$scripts_dir/settings.sh"
 
 background_color=$(jq -r '.special.background' "$colors_file")
 foreground_color=$(jq -r '.special.foreground' "$colors_file")
 
-sed -i "s/--prompt.foreground .*/--prompt.foreground \"$foreground_color\" \\\/g" "$sysupd_script"
-sed -i "s/--selected.background .*/--selected.background \"$foreground_color\" \\\/g" "$sysupd_script"
-sed -i "s/--selected.foreground .*/--selected.foreground \"$background_color\" \\\/g" "$sysupd_script"
-sed -i "s/--spinner.foreground .*/--spinner.foreground \"$foreground_color\" \\\/g" "$sysupd_script"
 sed -i "s/--spinner.foreground .*/--spinner.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
 sed -i "s/--title.foreground .*/--title.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
 sed -i "s/--header.foreground .*/--header.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
 sed -i "s/--selected.foreground .*/--selected.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
 sed -i "s/--cursor.foreground .*/--cursor.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-sed -i "s/--header.foreground .*/--header.foreground \"$foreground_color\" \\\/g" "$settings_script"
-sed -i "s/--cursor.foreground .*/--cursor.foreground \"$foreground_color\" \\\/g" "$settings_script"
-
 # ----- Dunst
 dunst_file="$HOME/.config/dunst/dunstrc"
 colors_file="$HOME/.cache/wal/colors.json"
