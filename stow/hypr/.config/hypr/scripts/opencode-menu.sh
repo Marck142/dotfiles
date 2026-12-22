@@ -116,19 +116,35 @@ model_choice=$(menu "Модель" "Выберите модель для сес�
     "По умолчанию\nВыбрать модель\nОтмена") || exit 0
 
 args=()
-case "$model_choice" in
-    "Выбрать модель")
-        models=$(opencode models) || fail "Не удалось получить список моделей."
-        [[ -n "$models" ]] || fail "Доступные модели не найдены."
-        model_message="<span foreground='$accent' weight='bold'>OPENCODE</span>  <span foreground='$muted'>·  Поиск модели по названию или провайдеру</span>"
-        model=$(printf '%s\n' "$models" | rofi -dmenu -i -no-custom \
-            -config "$theme" -p "Модель" \
-            -mesg "$model_message") || exit 0
-        [[ -n "$model" ]] || exit 0
-        args+=(--model "$model")
-        ;;
-    "Отмена") exit 0 ;;
-esac
+if [[ "$model_choice" == "Выбрать модель" ]]; then
+    models=$(opencode models) || fail "Не удалось получить список моделей."
+    [[ -n "$models" ]] || fail "Доступные модели не найдены."
+    model_message="<span foreground='$accent' weight='bold'>OPENCODE</span>  <span foreground='$muted'>·  Поиск модели по названию или провайдеру</span>"
+    model=$(printf '%s\n' "$models" | rofi -dmenu -i -no-custom \
+        -config "$theme" -p "Модель" \
+        -mesg "$model_message") || exit 0
+    [[ -n "$model" ]] || exit 0
+
+    provider=${model%%/*}
+    model_id=${model#*/}
+    [[ -n "$provider" && "$provider" != "$model" && -n "$model_id" ]] || fail "Не удалось разобрать модель: $model"
+
+    if [[ -n "$session_id" ]]; then
+        payload=$(jq -n --arg provider "$provider" --arg id "$model_id" \
+            '{model: {providerID: $provider, id: $id}}')
+        opencode api post "/api/session/$session_id/model" --data "$payload" >/dev/null \
+            || fail "Не удалось выбрать модель для чата."
+    else
+        payload=$(jq -n --arg dir "$project" --arg provider "$provider" --arg id "$model_id" \
+            '{location: {directory: $dir}, model: {providerID: $provider, id: $id}}')
+        created=$(opencode api post /api/session --data "$payload") \
+            || fail "Не удалось создать чат с выбранной моделью."
+        session_id=$(jq -r '.data.id // empty' <<< "$created")
+        [[ -n "$session_id" ]] || fail "Не удалось создать чат с выбранной моделью."
+    fi
+elif [[ "$model_choice" == "Отмена" ]]; then
+    exit 0
+fi
 
 [[ -z "$session_id" ]] || args+=(--session "$session_id")
 exec kitty --title OpenCode --directory "$project" opencode "${args[@]}"

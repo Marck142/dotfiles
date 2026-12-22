@@ -35,13 +35,38 @@ case $1 in
         ;;
 esac
 
-# Define the browsers in the order of preference
-browser_cache="$HOME/.config/hypr/.cache/.browser"
-browser=$(grep "default" "$browser_cache" | awk -F'=' '{print $2}')
-
-# Loop through the browsers and try to open the URL with the first available one
-if [[ ! "$browser" == "firefox" ]]; then
-    "$browser" --app="$url"
-elif [[ "$browser" == "firefox" || "$browser" == "zen-browser" ]]; then
-    "$browser" --new-window "$url"
+# Браузер для сайтов-приложений (режим --app). Не зависит от браузера по умолчанию,
+# чтобы Яндекс Музыка, Кинопоиск и остальные ссылки из apps.sh оставались в Brave.
+app_browser="brave"
+if ! command -v "$app_browser" >/dev/null 2>&1; then
+    browser_cache="$HOME/.config/hypr/.cache/.browser"
+    app_browser=$(grep '^default=' "$browser_cache" 2>/dev/null | awk -F'=' '{print $2}')
 fi
+
+if [[ -z "$app_browser" ]]; then
+    notify-send "Apps" "Не найден браузер для открытия $url"
+    exit 1
+fi
+
+case "$app_browser" in
+    firefox|zen-browser|floorp)
+        # Gecko-браузеры не поддерживают --app, открываем отдельным окном
+        "$app_browser" --new-window "$url"
+        ;;
+    brave|google-chrome-stable|chromium|vivaldi|opera)
+        flags=()
+        if [[ "$app_browser" == "brave" && -f "$HOME/.config/brave-flags.conf" ]]; then
+            while IFS= read -r line; do
+                [[ -z "${line//[[:space:]]/}" || "$line" == \#* ]] && continue
+                read -r -a extra <<< "$line"
+                flags+=("${extra[@]}")
+            done < "$HOME/.config/brave-flags.conf"
+        else
+            flags=(--ozone-platform-hint=auto --ozone-platform=wayland --enable-wayland-ime --enable-gpu-rasterization)
+        fi
+        "$app_browser" "${flags[@]}" --app="$url"
+        ;;
+    *)
+        "$app_browser" --app="$url"
+        ;;
+esac
