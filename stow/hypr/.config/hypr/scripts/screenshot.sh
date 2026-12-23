@@ -33,7 +33,14 @@ option2="Selected area"
 
 options="$option1\n$option2"
 
-choice=$(echo -e "$options" | rofi -dmenu -replace -config ~/.config/rofi/themes/rofi-screenshots.rasi -i -no-show-icons -l 2 -width 30 -p)
+choice=$(echo -e "$options" | rofi -dmenu -replace -config ~/.config/rofi/themes/rofi-screenshots.rasi -i -no-show-icons -l 2 -width 30 -p "")
+
+# Дожидаемся, пока rofi закроется и анимация слоя (layersOut) закончится,
+# чтобы меню не попало в скриншот.
+while pgrep -x rofi >/dev/null 2>&1; do
+    sleep 0.05
+done
+sleep 0.5
 
 send_notification() {
     local msg="$1"
