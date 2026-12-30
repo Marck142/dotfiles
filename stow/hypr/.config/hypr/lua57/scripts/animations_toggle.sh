@@ -19,6 +19,11 @@ if grep -q 'animations = true' "$state"; then
             hyprctl plugin unload "$path"
         fi
     done
+    if jq -e 'any(.[]; .name == "hyprexpo")' <<< "$loaded" >/dev/null; then
+        for hyprexpo_path in "$HOME/.local/lib/hyprland/hyprexpo.so" "$plugin_dir/hyprexpo/hyprexpo.so"; do
+            hyprctl plugin unload "$hyprexpo_path" >/dev/null 2>&1 || true
+        done
+    fi
 else
     sed -i 's/animations = false/animations = true/' "$state"
 fi

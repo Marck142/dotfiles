@@ -1,0 +1,179 @@
+#!/bin/bash
+# Обои как продолжение на всех мониторах (span) + «перекат» при смене воркспейса.
+# Статичные обои рисует Quickshell-слой skwd-parallax (бесшовный сдвиг на ширину
+# экрана вместе с анимацией workspaces). Видео рисует skwd-paper-v2 (span).
+set -u
+SPAN_CACHE="$HOME/.cache/skwd-wall/span"
+V2="${SKWD_PAPER_V2:-}"
+if [ -z "$V2" ]; then
+    for _c in "$HOME/.local/share/skwd-paper-v2/usr/bin/skwd-paper-v2" \
+              "$HOME/.local/bin/skwd-paper-v2" \
+              "/usr/bin/skwd-paper-v2"; do
+        [ -x "$_c" ] && V2="$_c" && break
+    done
+fi
+PARALLAX_QML="$HOME/.config/quickshell/skwd-parallax/shell.qml"
+OUTPUTS_JSON="$HOME/.cache/skwd-wall/outputs.json"
+LOG="$SPAN_CACHE/span.log"
+RENDER_DIR="$SPAN_CACHE/render"
+mkdir -p "$SPAN_CACHE" "$RENDER_DIR"
+exec 9>"$SPAN_CACHE/lock"
+flock 9
+
+[ -s "$OUTPUTS_JSON" ] || exit 0
+OUT=$(jq -c '.outputs // .' "$OUTPUTS_JSON" 2>/dev/null)
+[ -z "$OUT" ] && exit 0
+
+mapfile -t PATHS < <(printf '%s' "$OUT" | jq -r 'to_entries[].value.path // empty' | sort -u)
+[ "${#PATHS[@]}" -eq 0 ] && exit 0
+if [ "${#PATHS[@]}" -gt 1 ]; then
+    echo "$(date -Is) skip: different wallpapers per output" >> "$LOG"
+    exit 0
+fi
+
+SRC="${PATHS[0]}"
+TYPE=$(printf '%s' "$OUT" | jq -r 'to_entries[0].value.type // "static"')
+
+stop_parallax() {
+    pkill -f "^quickshell -p $PARALLAX_QML$" 2>/dev/null || true
+}
+stop_old_renderers() {
+    pkill -f '^/usr/bin/skwd-paper-still ' 2>/dev/null || true
+    pkill -f '^/usr/bin/skwd-paper ' 2>/dev/null || true
+}
+
+if [ "$TYPE" = "we" ]; then
+    stop_parallax
+    printf '{"static":false,"slide":false,"pan":{},"version":0,"monitors":{}}\n' > "$SPAN_CACHE/parallax.json.tmp"
+    mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
+    echo "$(date -Is) skip: wallpaper engine" >> "$LOG"
+    exit 0
+fi
+
+if [ "$TYPE" = "static" ]; then
+    # skwd-wall оптимизирует картинки (2K) и кладёт оригинал в trash. Для span
+    # на два монитора берём оригинал максимального размера, иначе оптимизированный
+    # рендер (он всегда актуален к моменту post-processing).
+    key="$(basename "$SRC")"
+    key="${key%.*}"
+    best=""
+    shopt -s nullglob
+    for f in "$HOME/.cache/skwd-wall/wallpaper/trash/images/"*"_${key}".*; do
+        [ -f "$f" ] || continue
+        if [ -z "$best" ] || [ "$(stat -c%s "$f")" -gt "$(stat -c%s "$best")" ]; then
+            best="$f"
+        fi
+    done
+    shopt -u nullglob
+    if [ -n "$best" ]; then
+        SRC="$best"
+    elif [ -f "$HOME/.cache/skwd-wall/wallpaper/static-render.jpg" ]; then
+        SRC="$HOME/.cache/skwd-wall/wallpaper/static-render.jpg"
+    fi
+    if [ ! -f "$SRC" ]; then
+        alt="${SRC%.*}.webp"
+        [ -f "$alt" ] && SRC="$alt"
+    fi
+    [ -f "$SRC" ] || exit 0
+
+    # Геометрия виртуального рабочего стола.
+    MONS=$(hyprctl monitors -j 2>/dev/null) || exit 0
+    MON_COUNT=$(printf '%s' "$MONS" | jq -r '[.[] | select(.disabled != true)] | length')
+    [ "${MON_COUNT:-0}" -gt 0 ] || exit 0
+
+    VER=$(date +%s%N)
+    declare -A MON_MAP=()
+    PAN_JSON="{}"
+    SLIDE=false
+
+    if [ "$MON_COUNT" -eq 1 ]; then
+        # Один монитор: делаем широкую полосу под панораму от левого края (ws 1)
+        # до правого (ws 10). Для 32:9 обои уже дают 2 ширины экрана; более
+        # обычные картинки слегка увеличиваем, чтобы был запас для переката.
+        read -r NAME MX MY MW MH < <(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | [.name, .x, .y, .width, .height] | @tsv' | head -1)
+        IW=""; IH=""
+        read -r IW IH < <(magick identify -format '%w %h' "$SRC" 2>/dev/null | awk '{print $1, $2}') || true
+        if [ -z "${IW:-}" ] || [ "${IW:-0}" -le 0 ] || [ "${IH:-0}" -le 0 ]; then
+            IW=$MW; IH=$MH
+        fi
+        PANF=$(awk -v iw="$IW" -v ih="$IH" -v mw="$MW" -v mh="$MH" 'BEGIN{
+            nw = iw * mh / ih;
+            f = nw / mw;
+            if (f < 1.4) f = 1.4;
+            if (f > 2.5) f = 2.5;
+            printf "%.4f", f
+        }')
+        STRIP_W=$(awk -v mw="$MW" -v f="$PANF" 'BEGIN{printf "%.0f", mw * f}')
+        OUTFILE="$RENDER_DIR/${NAME}-${VER}.jpg"
+        if magick "$SRC" -auto-orient -resize "${STRIP_W}x${MH}^" -gravity center -extent "${STRIP_W}x${MH}" -quality 95 "$OUTFILE" 2>>"$LOG"; then
+            MON_MAP["$NAME"]="$OUTFILE"
+            PAN_JSON=$(printf '%s' "$PAN_JSON" | jq -c --arg n "$NAME" --argjson f "$PANF" '. + {($n): $f}')
+            SLIDE=true
+        fi
+    else
+        # Несколько мониторов: одна картинка-продолжение (span) без переката.
+        read -r MINX MINY VW VH < <(printf '%s' "$MONS" | jq -r '
+            [ .[] | select(.disabled != true) ] as $m
+            | [($m | map(.x) | min), ($m | map(.y) | min),
+               (($m | map(.x + .width) | max) - ($m | map(.x) | min)),
+               (($m | map(.y + .height) | max) - ($m | map(.y) | min))] | @tsv')
+        [ -n "${VW:-}" ] && [ "$VW" -gt 0 ] && [ "$VH" -gt 0 ] || exit 0
+
+        SPAN_IMG="$SPAN_CACHE/.span-$$.jpg"
+        if ! magick "$SRC" -auto-orient -resize "${VW}x${VH}^" -gravity center -extent "${VW}x${VH}" -quality 96 "$SPAN_IMG" 2>>"$LOG"; then
+            echo "$(date -Is) magick span failed for $SRC" >> "$LOG"
+            rm -f "$SPAN_IMG"
+            exit 1
+        fi
+        while IFS=$'\t' read -r NAME MX MY MW MH; do
+            [ -n "${NAME:-}" ] || continue
+            OX=$((MX - MINX))
+            OY=$((MY - MINY))
+            OUTFILE="$RENDER_DIR/${NAME}-${VER}.jpg"
+            if magick "$SPAN_IMG" -crop "${MW}x${MH}+${OX}+${OY}" +repage -quality 95 "$OUTFILE" 2>>"$LOG"; then
+                MON_MAP["$NAME"]="$OUTFILE"
+            fi
+        done < <(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | [.name, .x, .y, .width, .height] | @tsv')
+        rm -f "$SPAN_IMG"
+    fi
+    [ "${#MON_MAP[@]}" -gt 0 ] || exit 1
+
+    MON_JSON="{}"
+    for name in "${!MON_MAP[@]}"; do
+        MON_JSON=$(printf '%s' "$MON_JSON" | jq -c --arg n "$name" --arg p "${MON_MAP[$name]}" '. + {($n): $p}')
+    done
+    jq -n --argjson version "$VER" --argjson monitors "$MON_JSON" --argjson pan "$PAN_JSON" --argjson slide "$SLIDE" \
+        '{static: true, slide: $slide, pan: $pan, version: $version, monitors: $monitors}' > "$SPAN_CACHE/parallax.json.tmp"
+    mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
+
+    # Убираем старые рендереры и лишние файлы прошлых версий.
+    stop_old_renderers
+    [ -x "$V2" ] && "$V2" stop >/dev/null 2>&1 9>&- || true
+    find "$RENDER_DIR" -maxdepth 1 -type f ! -name "*-${VER}.jpg" -delete 2>/dev/null || true
+
+    if ! pgrep -f "^quickshell -p $PARALLAX_QML$" >/dev/null 2>&1; then
+        setsid quickshell -p "$PARALLAX_QML" >>"$LOG" 2>&1 9>&- &
+    fi
+    jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
+    echo "$(date -Is) static parallax-> $SRC" >> "$LOG"
+    exit 0
+fi
+
+# Видео: нативный span через skwd-paper-v2, Quickshell-слой прячем.
+stop_parallax
+printf '{"static":false,"slide":false,"pan":{},"version":0,"monitors":{}}\n' > "$SPAN_CACHE/parallax.json.tmp"
+mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
+if [ ! -f "$SRC" ]; then
+    alt="${SRC%.*}.webm"
+    [ -f "$alt" ] && SRC="$alt"
+fi
+[ -f "$SRC" ] || exit 0
+[ -x "$V2" ] || exit 0
+
+stop_old_renderers
+echo "$(date -Is) video span-> $SRC" >> "$LOG"
+if "$V2" apply '*' "$SRC" --fill-mode span --replace-all --transition --duration-ms 500 --mute true >/dev/null 2>>"$LOG" 9>&-; then
+    jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
+else
+    echo "$(date -Is) skwd-paper-v2 apply failed" >> "$LOG"
+fi

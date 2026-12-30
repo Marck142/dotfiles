@@ -8,3 +8,4 @@ sddm-silent-theme
 bibata-cursor-theme
 tokyonight-gtk-theme-git
 redhat-fonts
+skwd-paper-bin

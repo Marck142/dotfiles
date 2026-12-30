@@ -25,7 +25,7 @@ cd ~/dotfiles
 
 ## После установки
 1. Положите обои в `~/Pictures/Wallpapers`, выберите их и запустите `~/.config/hypr/scripts/pywal.sh` для обновления цветов.
-2. Перезагрузитесь, выберите сессию Hyprland. Во время установки также ставятся и включаются плагины `hyprfocus`, `dynamic-cursors`, `omarchy-fx` и `hyprglass` через `hyprpm`. `omarchy-fx` устанавливается из [Marck142/omarchy-fx](https://github.com/Marck142/omarchy-fx).
+2. Перезагрузитесь, выберите сессию Hyprland. Во время установки также ставятся и включаются плагины `hyprfocus`, `dynamic-cursors`, `omarchy-fx`, `hyprglass` и `hyprexpo` через `hyprpm`. `omarchy-fx` устанавливается из [Marck142/omarchy-fx](https://github.com/Marck142/omarchy-fx), `hyprexpo` — из [sandwichfarm/hyprexpo](https://github.com/sandwichfarm/hyprexpo) (обзор воркспейсов на `Super+Tab`).
 
 ## Что подправить под себя
 - Видеодрайвер, микрокод процессора (`intel-ucode`/`amd-ucode`) и прочее железо в списки не входят.
@@ -35,4 +35,5 @@ cd ~/dotfiles
 ## Заметки
 - Цвета pywal копируются скриптом `pywal.sh` после генерации, поэтому повторно запускайте его при смене палитры.
 - Фон SDDM и обои не входят в репозиторий.
+- `skwd-span-apply` / `skwd-span-boot` из `copy/.local/bin/` и `stow/quickshell/` добавляют продолжение обоев на второй монитор (span) и панорамный перекат обоев при смене воркспейса на одном мониторе. Для видео используется `skwd-paper-v2` из AUR-пакета `skwd-paper-bin`.
 - После обновления Hyprland повторите `hyprpm update`, чтобы пересобрать плагины под новый ABI.

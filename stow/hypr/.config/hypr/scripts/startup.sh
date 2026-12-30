@@ -14,6 +14,7 @@ if [[ -f "$wallpaper" ]]; then
     "$scripts_dir/wallcache.sh"
     "$scripts_dir/pywal.sh"
 fi
+( "$HOME/.local/bin/skwd-span-boot" >/dev/null 2>&1 & )
 pgrep -f "^/bin/bash $scripts_dir/system.sh" >/dev/null || "$scripts_dir/system.sh" run &
 
 

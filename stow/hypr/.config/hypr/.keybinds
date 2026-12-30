@@ -20,6 +20,8 @@ Super + Shift + N  |  Показать/скрыть special workspace
 Super + F1  |  Переключить анимации и эффекты плагинов (для производительности)
 Super + S  |  Настройки внешнего вида Hyprland (Rofi)
 Super + Ctrl + S  |  Меню OpenCode: создать/продолжить/удалить чат
+Super + Alt + F  |  Freefall: запрос по экрану (Rofi; Alt+Enter — подсказка, Ctrl+Enter — управление)
+Super + Shift + Alt + Esc  |  Аварийно остановить управление Freefall
 
 Управление окнами
 Super + H/J/K/L  |  Переместить фокус (←↓↑→)
@@ -31,7 +33,8 @@ Super + Shift + P  |  Псевдотайлинг
 Super + M  |  Установить соотношение 0.3
 Super + Alt + V  |  Все окна плавающие
 Alt + Tab  |  Переключить окно
-Super + Tab  |  Список окон (Rofi)
+Super + Tab  |  Обзор воркспейсов (сетка 4×4, hyprexpo)
+Super + Shift + Tab  |  Список окон (Rofi)
 Super + ЛКМ (зажать)  |  Переместить окно
 Super + ПКМ (зажать)  |  Изменить размер окна
 

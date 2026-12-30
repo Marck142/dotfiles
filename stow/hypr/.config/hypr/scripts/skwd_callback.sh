@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/bin/bash
 
 NEW_WALL="${1}"     # Сюда Skwd-wall передаст %path%
 WALL_TYPE="${2}"    # Сюда Skwd-wall передаст %type%
@@ -6,6 +6,23 @@ WALL_TYPE="${2}"    # Сюда Skwd-wall передаст %type%
 export cacheDir="$HOME/.config/hypr/.cache"
 export thmbDir="${cacheDir}/thumbs"
 scripts_dir="$HOME/.config/hypr/scripts"
+
+# Старый skwd-wall после оптимизации может передать путь к уже перемещённому
+# файлу (например .png -> .webp). Берём актуальный файл, если он есть.
+if [ "$WALL_TYPE" != "video" ] && [ ! -f "$NEW_WALL" ] && [ -f "${NEW_WALL%.*}.webp" ]; then
+    NEW_WALL="${NEW_WALL%.*}.webp"
+fi
+
+# Продолжение обоев на всех мониторах (span): запускаем фоново, чтобы не
+# задерживать пост-обработку и не блокировать демон. Повторный вызов для
+# наших же файлов не нужен.
+span_dir="$HOME/.cache/skwd-wall/span"
+if [[ "$NEW_WALL" != "$span_dir"/* ]] && [ -x "$HOME/.local/bin/skwd-span-apply" ] && [ "$WALL_TYPE" != "we" ]; then
+    setsid "$HOME/.local/bin/skwd-span-apply" >/dev/null 2>&1 &
+fi
+if [[ "$NEW_WALL" == "$span_dir"/* ]]; then
+    exit 0
+fi
 
 baseName="$(basename "${NEW_WALL}")"
 wallName="${baseName%.*}"

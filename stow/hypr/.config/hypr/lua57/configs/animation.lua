@@ -61,3 +61,33 @@ if hl.plugin and hl.plugin.hyprglass then
     })
     glass.layer("waybar", { preset = "glass", mask_threshold = 0.05 })
 end
+
+-- Обзор воркспейсов: сетка 4x4 с превью обоев, без подписей и рамок,
+-- раскрывается/сворачивается через анимацию windowsMove.
+if hl.plugin and hl.plugin.hyprexpo then
+    hl.config({
+        plugin = {
+            hyprexpo = {
+                columns = 4,
+                rows = 4,
+                dynamic_grid = 0,
+                skip_empty = 0,
+                max_workspace = 16,
+                cross_monitor = 1,
+                overview_mode = "grid",
+                workspace_method = "first 1",
+                gaps_in = 16,
+                gaps_out = 24,
+                bg_col = "rgb(0a0a0d)",
+                tile_rounding = 18,
+                border_width = 0,
+                label_enable = 0,
+                selection_label_enable = 0,
+                show_cursor = 1,
+                keynav_enable = 1,
+                number_key_mode = "passthrough",
+                cancel_key = "escape",
+            },
+        },
+    })
+end

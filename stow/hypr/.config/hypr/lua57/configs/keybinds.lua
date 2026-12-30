@@ -51,7 +51,9 @@ hl.bind("CTRL + U", hl.dsp.exec_cmd(scriptsDir .. "/systemupdate.sh --update"))
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(scriptsDir .. "/startup.sh &> /dev/null"))
 hl.bind("SUPER + s", hl.dsp.exec_cmd(luaScriptsDir .. "/settings.sh"))
 hl.bind("SUPER + CTRL + s", hl.dsp.exec_cmd(scriptsDir .. "/opencode-menu.sh"))
-hl.bind("SUPER + T", hl.dsp.exec_cmd(scriptsDir .. "/dark_light.sh"))
+hl.bind("SUPER + ALT + F", hl.dsp.exec_cmd(scriptsDir .. "/freefall-menu.sh"))
+hl.bind("SUPER + SHIFT + ALT + ESCAPE", hl.dsp.exec_cmd(scriptsDir .. "/freefall-stop.sh"))
+hl.bind("SUPER + T",  hl.dsp.exec_cmd(scriptsDir .. "/dark_light.sh"))
 hl.bind("SUPER + ALT + U", hl.dsp.exec_cmd("kitty sh -c \"" .. scriptsDir .. "/uninstall.sh\""))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(luaScriptsDir .. "/animations_toggle.sh"))
 
@@ -59,7 +61,39 @@ hl.bind("SUPER + F1", hl.dsp.exec_cmd(luaScriptsDir .. "/animations_toggle.sh"))
 hl.bind("SUPER + CTRL + p", hl.dsp.exec_cmd("notify-send \"Colors\" \"Re-generating colors.\" && " .. scriptsDir .. "/pywal.sh"))
 
 -- switch window
-hl.bind("SUPER + Tab", hl.dsp.exec_cmd("rofi -show window -theme ~/.config/rofi/themes/rofi-window.rasi"))
+hl.bind("SUPER + SHIFT + Tab", hl.dsp.exec_cmd("rofi -show window -theme ~/.config/rofi/themes/rofi-window.rasi"))
+
+-- Обзор воркспейсов: зум-сетка обоев при переключении (hyprexpo).
+local function expo_toggle(arg)
+    if hl.plugin and hl.plugin.hyprexpo then
+        hl.plugin.hyprexpo.expo(arg)
+    end
+end
+
+hl.bind("SUPER + Tab", function() expo_toggle("toggle") end)
+
+hl.define_submap("hyprexpo", function()
+    hl.bind("left", function() hl.plugin.hyprexpo.kb_focus("left") end)
+    hl.bind("h", function() hl.plugin.hyprexpo.kb_focus("left") end)
+    hl.bind("right", function() hl.plugin.hyprexpo.kb_focus("right") end)
+    hl.bind("l", function() hl.plugin.hyprexpo.kb_focus("right") end)
+    hl.bind("up", function() hl.plugin.hyprexpo.kb_focus("up") end)
+    hl.bind("k", function() hl.plugin.hyprexpo.kb_focus("up") end)
+    hl.bind("down", function() hl.plugin.hyprexpo.kb_focus("down") end)
+    hl.bind("j", function() hl.plugin.hyprexpo.kb_focus("down") end)
+    hl.bind("return", function() hl.plugin.hyprexpo.kb_confirm() end)
+    hl.bind("escape", function() hl.plugin.hyprexpo.expo("cancel") end)
+    hl.bind("1", function() hl.plugin.hyprexpo.kb_selecti(1) end)
+    hl.bind("2", function() hl.plugin.hyprexpo.kb_selecti(2) end)
+    hl.bind("3", function() hl.plugin.hyprexpo.kb_selecti(3) end)
+    hl.bind("4", function() hl.plugin.hyprexpo.kb_selecti(4) end)
+    hl.bind("5", function() hl.plugin.hyprexpo.kb_selecti(5) end)
+    hl.bind("6", function() hl.plugin.hyprexpo.kb_selecti(6) end)
+    hl.bind("7", function() hl.plugin.hyprexpo.kb_selecti(7) end)
+    hl.bind("8", function() hl.plugin.hyprexpo.kb_selecti(8) end)
+    hl.bind("9", function() hl.plugin.hyprexpo.kb_selecti(9) end)
+    hl.bind("0", function() hl.plugin.hyprexpo.kb_selecti(10) end)
+end)
 -- Cycle windows if floating bring to top
 hl.bind("ALT + tab", hl.dsp.window.cycle_next())
 hl.bind("ALT + tab", hl.dsp.window.bring_to_top())

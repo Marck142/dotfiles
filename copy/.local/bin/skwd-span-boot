@@ -1,0 +1,18 @@
+#!/bin/bash
+# После старта Hyprland/skwd-daemon дожидается восстановления обоев и
+# переводит их в режим span (продолжение на втором мониторе).
+SPAN_APPLY="$HOME/.local/bin/skwd-span-apply"
+OUTPUTS_JSON="$HOME/.cache/skwd-wall/outputs.json"
+for _ in $(seq 1 60); do
+    [ -s "$OUTPUTS_JSON" ] && break
+    sleep 0.25
+done
+sleep 0.4
+for _ in 1 2 3 4 5; do
+    "$SPAN_APPLY" >/dev/null 2>&1
+    sleep 2
+    if pgrep -f '^/usr/bin/skwd-paper-still ' >/dev/null 2>&1 || pgrep -f '^/usr/bin/skwd-paper ' >/dev/null 2>&1; then
+        continue
+    fi
+    break
+done

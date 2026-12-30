@@ -207,10 +207,10 @@
   ],
   "performance": {
     "imageOptimizePreset": "balanced",
-    "imageOptimizeResolution": "2k",
+    "imageOptimizeResolution": "4k",
     "videoConvertPreset": "balanced",
     "videoConvertResolution": "2k",
-    "autoOptimizeImages": true,
+    "autoOptimizeImages": false,
     "autoConvertVideos": false,
     "imageTrashDays": 7,
     "videoTrashDays": 7,
