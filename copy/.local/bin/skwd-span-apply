@@ -44,7 +44,7 @@ stop_old_renderers() {
 
 if [ "$TYPE" = "we" ]; then
     stop_parallax
-    printf '{"active":false,"static":false,"kind":"static","slide":false,"pan":{},"version":0,"monitors":{}}\n' > "$SPAN_CACHE/parallax.json.tmp"
+    printf '{"static":false,"slide":false,"pan":{},"version":0,"monitors":{}}\n' > "$SPAN_CACHE/parallax.json.tmp"
     mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
     echo "$(date -Is) skip: wallpaper engine" >> "$LOG"
     exit 0
@@ -143,7 +143,7 @@ if [ "$TYPE" = "static" ]; then
         MON_JSON=$(printf '%s' "$MON_JSON" | jq -c --arg n "$name" --arg p "${MON_MAP[$name]}" '. + {($n): $p}')
     done
     jq -n --argjson version "$VER" --argjson monitors "$MON_JSON" --argjson pan "$PAN_JSON" --argjson slide "$SLIDE" \
-        '{active: true, static: true, kind: "static", slide: $slide, pan: $pan, version: $version, monitors: $monitors}' > "$SPAN_CACHE/parallax.json.tmp"
+        '{static: true, slide: $slide, pan: $pan, version: $version, monitors: $monitors}' > "$SPAN_CACHE/parallax.json.tmp"
     mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
 
     # Убираем старые рендереры и лишние файлы прошлых версий.
@@ -152,69 +152,28 @@ if [ "$TYPE" = "static" ]; then
     find "$RENDER_DIR" -maxdepth 1 -type f ! -name "*-${VER}.jpg" -delete 2>/dev/null || true
 
     if ! pgrep -f "^quickshell -p $PARALLAX_QML$" >/dev/null 2>&1; then
-        setsid env QT_FFMPEG_DECODING_HW_DEVICE_TYPES="" quickshell -p "$PARALLAX_QML" >>"$LOG" 2>&1 9>&- &
+        setsid quickshell -p "$PARALLAX_QML" >>"$LOG" 2>&1 9>&- &
     fi
     jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
     echo "$(date -Is) static parallax-> $SRC" >> "$LOG"
     exit 0
 fi
 
-# Видео: тоже рисуем через Quickshell (QtMultimedia) — тогда работает тот же
-# панорамный перекат на одном мониторе и span-продолжение на двух.
+# Видео: нативный span через skwd-paper-v2, Quickshell-слой прячем.
+stop_parallax
+printf '{"static":false,"slide":false,"pan":{},"version":0,"monitors":{}}\n' > "$SPAN_CACHE/parallax.json.tmp"
+mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
 if [ ! -f "$SRC" ]; then
     alt="${SRC%.*}.webm"
     [ -f "$alt" ] && SRC="$alt"
 fi
 [ -f "$SRC" ] || exit 0
-
-MONS=$(hyprctl monitors -j 2>/dev/null) || exit 0
-MON_COUNT=$(printf '%s' "$MONS" | jq -r '[.[] | select(.disabled != true)] | length')
-[ "${MON_COUNT:-0}" -gt 0 ] || exit 0
-VER=$(date +%s%N)
-declare -A MON_MAP=()
-PAN_JSON="{}"
-SLIDE=false
-
-if [ "$MON_COUNT" -eq 1 ]; then
-    read -r NAME MX MY MW MH < <(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | [.name, .x, .y, .width, .height] | @tsv' | head -1)
-    DIMS=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$SRC" 2>/dev/null | head -1)
-    IW="${DIMS%x*}"; IH="${DIMS#*x}"
-    case "${IW:-}:${IH:-}" in
-        *[!0-9:]*|:|*:) IW="$MW"; IH="$MH" ;;
-        *) : ;;
-    esac
-    [ "${IW:-0}" -gt 0 ] 2>/dev/null && [ "${IH:-0}" -gt 0 ] 2>/dev/null || { IW=$MW; IH=$MH; }
-    PANF=$(awk -v iw="$IW" -v ih="$IH" -v mw="$MW" -v mh="$MH" 'BEGIN{
-        nw = iw * mh / ih;
-        f = nw / mw;
-        if (f < 1.4) f = 1.4;
-        if (f > 2.5) f = 2.5;
-        printf "%.4f", f
-    }')
-    PAN_JSON=$(printf '%s' "$PAN_JSON" | jq -c --arg n "$NAME" --argjson f "$PANF" '. + {($n): $f}')
-    SLIDE=true
-fi
-while IFS=$'\t' read -r NAME _MX _MY _MW _MH; do
-    [ -n "${NAME:-}" ] || continue
-    MON_MAP["$NAME"]="$SRC"
-done < <(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | [.name, .x, .y, .width, .height] | @tsv')
-[ "${#MON_MAP[@]}" -gt 0 ] || exit 1
-
-MON_JSON="{}"
-for name in "${!MON_MAP[@]}"; do
-    MON_JSON=$(printf '%s' "$MON_JSON" | jq -c --arg n "$name" --arg p "${MON_MAP[$name]}" '. + {($n): $p}')
-done
-jq -n --argjson version "$VER" --argjson monitors "$MON_JSON" --argjson pan "$PAN_JSON" --argjson slide "$SLIDE" \
-    '{active: true, static: true, kind: "video", slide: $slide, pan: $pan, version: $version, monitors: $monitors}' > "$SPAN_CACHE/parallax.json.tmp"
-mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json"
+[ -x "$V2" ] || exit 0
 
 stop_old_renderers
-[ -x "$V2" ] && "$V2" stop >/dev/null 2>&1 9>&- || true
-find "$RENDER_DIR" -maxdepth 1 -type f ! -name "*-${VER}.jpg" -delete 2>/dev/null || true
-
-if ! pgrep -f "^quickshell -p $PARALLAX_QML$" >/dev/null 2>&1; then
-    setsid env QT_FFMPEG_DECODING_HW_DEVICE_TYPES="" quickshell -p "$PARALLAX_QML" >>"$LOG" 2>&1 9>&- &
+echo "$(date -Is) video span-> $SRC" >> "$LOG"
+if "$V2" apply '*' "$SRC" --fill-mode span --replace-all --transition --duration-ms 500 --mute true >/dev/null 2>>"$LOG" 9>&-; then
+    jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
+else
+    echo "$(date -Is) skwd-paper-v2 apply failed" >> "$LOG"
 fi
-jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
-echo "$(date -Is) video parallax-> $SRC" >> "$LOG"
-exit 0
