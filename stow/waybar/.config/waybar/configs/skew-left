@@ -11,34 +11,28 @@
     "passthrough": false,
     "gtk-layer-shell": true,
     "reload_style_on_change": true,
-    "margin-top": 20,
-    "margin-bottom": 20,
-    "margin-left": 5,
+    "margin-top": 12,
+    "margin-bottom": 12,
+    "margin-left": 8,
 
     "modules-left": [
         "custom/launch_rofi",
-        "custom/dot",
-        "tray", 
-        "pulseaudio/slider",
-        "pulseaudio#audio", 
-        "custom/endt",
+        "custom/keyboard",
+        "custom/wallpaper",
+        "tray"
     ],
 
     "modules-center": [
-        "custom/endn",
-        "hyprland/workspaces",
-        "custom/endt"
+        "hyprland/workspaces"
     ],
 
-    "modules-right": [ 
-        "custom/endn",
-        "network", 
-        "idle_inhibitor", 
-        "custom/dot",
+    "modules-right": [
+        "custom/theme",
         "custom/nightlight",
-        "custom/dot",
-        "battery", 
-        "backlight",  
+        "pulseaudio/slider",
+        "pulseaudio#audio",
+        "network",
+        "battery",
         "clock",
         "custom/power_btn"
     ],
@@ -47,21 +41,64 @@
         "disable-scroll": true,
         "all-outputs": true,
         "on-click": "activate",
-        "on-scroll-up": "hyprctl dispatch workspace e-1",
-        "on-scroll-down": "hyprctl dispatch workspace e+1",
+        "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+        "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
         "format": "{icon}",
         "format-icons": {
-            "default": "",
-          },
+            "default": ""
+        },
         "persistent-workspaces": {
             "1": [],
             "2": [],
             "3": []
         }
     },
-    
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 6
+    },
+
+    "pulseaudio#audio": {
+        "format": "{icon}\n{volume}%",
+        "format-muted": "\nMuted",
+        "on-click": "~/.config/hypr/scripts/volumecontrol.sh --toggle",
+        "on-click-right": "pavucontrol",
+        "on-scroll-up": "~/.config/hypr/scripts/volumecontrol.sh --inc",
+        "on-scroll-down": "~/.config/hypr/scripts/volumecontrol.sh --dec",
+        "scroll-step": 5,
+        "format-icons": {
+            "headphone": "",
+            "hands-free": "",
+            "headset": "",
+            "phone": "",
+            "default": ["", "", ""]
+        }
+    },
+
+    "battery": {
+        "full-at": 100,
+        "design-capacity": false,
+        "states": {
+            "good": 95,
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon}\n{capacity}%",
+        "format-charging": "\n{capacity}%",
+        "format-plugged": "󱘖\n{capacity}%",
+        "format-full": "{icon}\nFull",
+        "format-alt": "{icon}\n{time}",
+        "format-icons": [
+            "󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"
+        ],
+        "format-time": "{H}h {M}min",
+        "tooltip": true,
+        "tooltip-format": "{timeTo} {power}w"
+    },
+
     "clock": {
-        "format": "{:%I\n%M\n%S\n%p}",
+        "format": "{:%H\n%M}",
         "format-alt": "{:%d\n%m\n%y}",
         "on-clock-right": "exec gnome-calendar",
         "tooltip": true,
@@ -85,43 +122,5 @@
             "on-scroll-up": "shift_down",
             "on-scroll-down": "shift_up"
         }
-    },
-
-    "custom/launch_rofi": {
-        "format": "",
-        "on-click": "rofi -show drun -theme ~/.config/rofi/menu/menu.rasi || pkill rofi",
-        "on-click-right": "kitty --title yazi -e yazi",
-        "tooltip": true,
-        "tooltip-format": "Left Click: Launch Rofi\nRight Click: Launch yazi"
-    },
-
-    "custom/endt": {
-      "format": "",
-      "tooltip": false,
-      "rotate": 270,
-    },
-
-    "custom/endb": {
-        "format": "",
-        "tooltip": false,
-        "rotate": 270
-    },
-
-    "custom/endn": {
-      "format": "",
-      "tooltip": false,
-      "rotate": 270,
-    },
-
-    "custom/endm": {
-        "format": "",
-        "tooltip": false,
-        "rotate": 90
-    },
-
-    "custom/dot": {
-        "format": "",
-        "tooltip": false
-    },
-
+    }
 }

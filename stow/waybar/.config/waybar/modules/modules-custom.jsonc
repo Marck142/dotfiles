@@ -98,7 +98,7 @@
     // Wallpaper
     "custom/wallpaper": {
         "format": "󰸉 ",
-        "tooltip-format": "Left Click: Change wallpaper\nRight Click: Select Wallpaper",
+        "tooltip-format": "Left Click: Select Wallpaper\nRight Click: Random Wallpaper",
         "on-click": "~/.local/bin/skwd-wall-v2",
         "on-click-right": "~/.local/bin/skwd-helm random"
     },

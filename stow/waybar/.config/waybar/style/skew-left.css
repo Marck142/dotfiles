@@ -1,221 +1,204 @@
-* {
-  border: none;
-  border-radius: 0;
-  font-family: "JetBrainsMono Nerd Font", "MesloLGS Nerd Font", "Font Awesome";
-  font-weight: bold;
-  font-size: 12px;
-  min-height: 0;
-}
-
 @import "style/mocha.css";
 @import "style/theme.css";
 
-window#waybar {
-  background-color: transparent;
+* {
+  border: none;
   border-radius: 0;
+  font-family: "Caskaydia Cove Nerd Font", "JetBrainsMono Nerd Font", "MesloLGS Nerd Font", "Font Awesome";
+  font-weight: bold;
+  font-size: 13px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: transparent;
+  color: @foreground;
 }
 
 tooltip {
-  background: @base;
-  opacity: 1;
-  border-radius: 0;
-  border-width: 2px;
-  border-style: solid;
-  border-color: @sapphire;
-}
-
-tooltip label {
-  font-size: 16px;
+  background: alpha(@base, 0.96);
+  border: 1px solid alpha(@sapphire, 0.5);
+  border-radius: 12px;
   color: @blue;
 }
 
-#workspaces button {
-  padding: 7px 0;
-  color: @surface2;
-  margin-right: 5px;
-  background-color: @background;
+tooltip label {
+  font-size: 13px;
+  padding: 3px;
+  color: @blue;
 }
 
-#workspaces button.active {
-  color: @maroon;
-}
-
-#workspaces button.focused {
-  color: @rosewater;
-  background: @background;
-  border-radius: 0;
-}
-
-#workspaces button.urgent {
-  color: #11111b;
-  background: @background;
-  border-radius: 0;
-}
-
-#workspaces button:hover {
-  background: @background;
-  color: @flamingo;
-  border-radius: 0;
-}
-
+/* Отдельные «островки» вертикальной панели */
 #custom-launch_rofi,
+#custom-keyboard,
+#custom-wallpaper,
+#custom-theme,
+#custom-nightlight,
+#tray,
+#pulseaudio,
+#pulseaudio-slider,
+#network,
+#battery,
+#clock,
 #custom-power_btn,
 #idle_inhibitor,
-#custom-nightlight,
-#clock,
-#pulseaudio,
-#network,
-#tray,
-#workspaces,
-#battery,
-#backlight {
-  background: @background;
-  opacity: 1;
-  padding: 10px 5px;
-}
-
-#idle_inhibitor {
-  font-size: 15px;
-  padding: 5px 0;
-  background: @background;
-  color: @pink;
-  border-radius: 0;
-  margin-right: 0px;
-}
-
-#custom-nightlight {
-  border-radius: 0;
-  color: @peach;
-  padding-left: 15px;
-  font-size: 15px;
-}
-
-#hyprland-language {
-  font-size: 15px;
-  margin-right: 20px;
-}
-
-#battery {
-  color: #a6e3a1;
-  background-color: @background;
-  margin-right: 0;
-  font-size: 16px;
-  padding-left: 15px;
-  border-radius: 0;
-}
-
-@keyframes blink {
-  to {
-    background-color: #ffffff;
-    color: #333333;
-  }
-}
-
-#battery.critical:not(.charging) {
-  color: #f53c3c;
-  animation-name: blink;
-  animation-duration: 0.5s;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-
-#custom-power_btn {
-  color: @red;
-  border-radius: 0 0 5px 5px;
-  font-size: 15px;
-  font-weight: bolder;
-  padding-left: 1px;
-  padding-bottom: 15px;
-}
-
-#network {
-  background-color: @background;
-  font-size: 15px;
-  color: @mauve;
-}
-
-#backlight {
-  background-color: @background;
-  color: @flamingo;
-  padding: 0 5px;
-  font-size: 16px;
-  border-radius: 0;
-}
-
-#tray {
-  background-color: @background;
-  font-size: 12px;
+#backlight,
+#workspaces {
+  background: alpha(@base, 0.82);
+  border: 1px solid alpha(@foreground, 0.16);
+  border-radius: 12px;
+  margin: 4px 6px;
+  padding: 7px 0;
+  min-width: 40px;
 }
 
 #custom-launch_rofi {
-  color: #89b4fa;
-  padding: 15px;
-  padding-left: 10px;
-  font-size: 16px;
-  border-radius: 5px 5px 0 0;
+  color: @blue;
+  font-size: 18px;
+  padding: 10px 0;
+}
+
+#custom-keyboard {
+  color: @sapphire;
+}
+
+#custom-wallpaper {
+  color: @mauve;
+  font-size: 15px;
+}
+
+#custom-theme {
+  color: @pink;
+  font-size: 15px;
+}
+
+#custom-nightlight {
+  color: @peach;
+  font-size: 15px;
+  padding: 7px 0;
+}
+
+#tray {
+  padding: 8px 0;
+}
+
+#custom-dot {
+  color: alpha(@foreground, 0.35);
+  font-size: 13px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+
+#workspaces {
+  padding: 4px 0;
+}
+
+#workspaces button {
+  color: @surface2;
+  background: transparent;
+  border-radius: 8px;
+  padding: 5px 0;
+  margin: 1px 6px;
+  min-width: 28px;
+  transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+  color: @base;
+  background: @blue;
+  padding: 5px 0;
+}
+
+#workspaces button.focused {
+  color: @base;
+  background: @blue;
+}
+
+#workspaces button.urgent {
+  color: @base;
+  background: @red;
+}
+
+#workspaces button:hover {
+  color: @flamingo;
+  background: alpha(@foreground, 0.12);
+}
+
+#pulseaudio {
+  color: @teal;
 }
 
 #pulseaudio-slider {
-  padding-top: 10px;
-  background-color: @background;
+  padding: 12px 0;
 }
 
 #pulseaudio-slider slider {
-  min-height: 7px;
-  min-width: 15px;
+  min-height: 8px;
+  min-width: 14px;
   opacity: 0;
-  background-color: @text;
-  border-radius: 3px;
-  box-shadow: 1px 5px 6px 1px #272727;
+  background: @text;
+  border-radius: 4px;
+  box-shadow: 0 0 4px alpha(@background, 0.4);
 }
 
 #pulseaudio-slider trough {
   min-height: 100px;
   min-width: 7px;
-  border-radius: 5px;
-  background-color: @surface0;
+  border-radius: 4px;
+  background: alpha(@surface0, 0.9);
 }
 
 #pulseaudio-slider highlight {
   min-width: 5px;
-  border-radius: 5px;
-  background-color: @blue;
+  border-radius: 4px;
+  background: @blue;
 }
 
-#pulseaudio {
-  background-color: @background;
-  margin-top: -5px;
-  color: @blue;
+#network {
+  color: @mauve;
+  font-size: 15px;
 }
 
-#clock,
-#clock-calender {
-  color: @sapphire;
-  border-radius: 0;
-  padding: 15px 0;
-  padding-bottom: 5px;
-  font-size: 12px;
+#battery {
+  color: @green;
+  font-size: 13px;
+}
+
+#battery.critical:not(.charging) {
+  color: @red;
+  animation: blink 0.8s linear infinite alternate;
+}
+
+#battery.warning:not(.charging) {
+  color: @yellow;
+}
+
+#backlight {
+  color: @peach;
+}
+
+#idle_inhibitor {
+  color: @teal;
+  font-size: 15px;
 }
 
 #clock {
-  padding-top: 5px;
+  color: @foreground;
+  font-size: 15px;
+  padding: 10px 0;
 }
 
-#custom-endt,
-#custom-endb,
-#custom-endn,
-#custom-endm {
-  color: @background;
-  font-size: 33px;
-  padding: 0;
+#custom-power_btn {
+  color: @red;
+  border-color: alpha(@red, 0.35);
+  font-size: 16px;
+  padding: 10px 0;
 }
 
-#custom-dot {
-  /* color: @overlay0; */
-  color: @surface0;
-  font-size: 15;
-  padding: 0 15px;
-  padding-left: 10px;
-  background-color: @background;
+@keyframes blink {
+  to {
+    color: @base;
+    background: @red;
+  }
 }
