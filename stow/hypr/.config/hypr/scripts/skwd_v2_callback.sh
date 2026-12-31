@@ -39,6 +39,11 @@ else
     fi
 fi
 
+# Панорама по воркспейсам — запускаем сразу, до pywal/превью/SDDM,
+# чтобы новые обои появлялись без задержки и без двойного переключения.
+[ -x "$HOME/.local/bin/skwd_v2_parallax" ] && \
+    "$HOME/.local/bin/skwd_v2_parallax" "$NEW_WALL" "$WALL_TYPE" >/dev/null 2>&1 || true
+
 if [ -n "$TARGET_IMG" ] && [ -f "$TARGET_IMG" ]; then
     # Автоматическая перегенерация цветов (pywal + все приложения + Hyprland).
     "$scripts_dir/pywal.sh" >/dev/null 2>&1 || true
@@ -66,7 +71,3 @@ if [ -n "$TARGET_IMG" ] && [ -f "$TARGET_IMG" ]; then
 fi
 
 "$scripts_dir/sddm_theme.sh" >/dev/null 2>&1 || true
-
-# Панорама по воркспейсам (только 1 монитор + статичные обои).
-[ -x "$HOME/.local/bin/skwd_v2_parallax" ] && \
-    "$HOME/.local/bin/skwd_v2_parallax" "$NEW_WALL" "$WALL_TYPE" >/dev/null 2>&1 || true

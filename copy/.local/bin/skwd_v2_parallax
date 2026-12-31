@@ -2,6 +2,8 @@
 # Панорама обоев по воркспейсам для Skwd v2 (только 1 монитор + статичные обои).
 # Рисует лёгкий слой scrollwall поверх рендера v2; на двух мониторах/видео
 # scrollwall останавливается, и работает штатный рендер skwd-walld.
+# При смене обоев старый слой держится до полной готовности нового, чтобы
+# не было промежуточного кадра с обычным (непанорамным) рендером v2.
 set -u
 BIN="$HOME/.local/bin/scrollwall"
 PAN_DIR="$HOME/.cache/skwd-wall-v2/pan"
@@ -14,6 +16,10 @@ if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt 131072 ]; 
 fi
 exec 9>"$PAN_DIR/lock"
 flock 9
+
+scrollwall_pids() {
+    pgrep -f "^$BIN " 2>/dev/null || true
+}
 
 kill_scrollwall() {
     if [ -f "$PIDFILE" ]; then
@@ -93,20 +99,47 @@ STRIP="$PAN_DIR/strip-${VER}.jpg"
 
 if ! magick "$SRC" -auto-orient -resize "${STRIP_W}x${MH}^" -gravity center -extent "${STRIP_W}x${MH}" -quality 95 "$STRIP" 2>>"$LOG"; then
     echo "$(date -Is) magick strip failed for $SRC" >> "$LOG"
+    rm -f "$STRIP"
     kill_scrollwall
     exit 1
 fi
 
-kill_scrollwall
+OLD_PIDS="$(scrollwall_pids)"
+RUN_LOG="$PAN_DIR/run-${VER}.log"
 echo "$(date -Is) pan start src=$SRC strip=$STRIP factor=$PANF" >> "$LOG"
-setsid "$BIN" -i "$STRIP" -f 60 -t 10 -s 260 -d 24 -m 1 -p 50 >>"$LOG" 2>&1 9>&- &
+setsid "$BIN" -i "$STRIP" -f 60 -t 10 -s 260 -d 24 -m 1 -p 50 >"$RUN_LOG" 2>&1 9>&- &
 pid=$!
-echo "$pid" > "$PIDFILE"
-sleep 0.25
-if ! kill -0 "$pid" 2>/dev/null; then
-    echo "$(date -Is) scrollwall exited, fallback to v2 renderer" >> "$LOG"
-    rm -f "$PIDFILE"
+
+# Ждём, пока новый слой реально отрисует картинку; старый всё это время прикрывает v2.
+ready=0
+for _ in $(seq 1 60); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+        break
+    fi
+    if grep -q "Image committed to surface." "$RUN_LOG" 2>/dev/null; then
+        ready=1
+        break
+    fi
+    sleep 0.05
+done
+
+if [ "$ready" -ne 1 ]; then
+    echo "$(date -Is) new scrollwall not ready, keeping previous layer" >> "$LOG"
+    [ -f "$RUN_LOG" ] && cat "$RUN_LOG" >> "$LOG" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+    rm -f "$RUN_LOG" "$STRIP"
+    kill_scrollwall
     exit 0
 fi
+
+# Даём композитору кадр на отрисовку нового слоя, затем убираем старые слои.
+sleep 0.08
+for opid in $OLD_PIDS; do
+    [ "$opid" = "$pid" ] && continue
+    kill "$opid" 2>/dev/null || true
+done
+echo "$pid" > "$PIDFILE"
+[ -f "$RUN_LOG" ] && cat "$RUN_LOG" >> "$LOG" 2>/dev/null || true
+rm -f "$RUN_LOG"
 find "$PAN_DIR" -maxdepth 1 -type f -name 'strip-*.jpg' ! -name "$(basename "$STRIP")" -delete 2>/dev/null || true
 exit 0

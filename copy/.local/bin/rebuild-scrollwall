@@ -41,7 +41,34 @@ new = """fn get_focused_workspace_hyprland() -> Option<i32> {
     None
 }"""
 if old in s and new not in s:
-    p.write_text(s.replace(old, new))
+    s = s.replace(old, new)
+
+old = "    let current_tag = Arc::new(AtomicI32::new(1));"
+new = """    let initial_tag = get_focused_tag(compositor).unwrap_or(1).max(1);
+    let current_tag = Arc::new(AtomicI32::new(initial_tag));"""
+if old in s and new not in s:
+    s = s.replace(old, new)
+
+old = """                let params = compute_scroll_params(img_w, img_h, cur_w, cur_h);
+                state.max_y = params.max_scroll;
+                last_eff_w = cur_w;"""
+new = """                let params = compute_scroll_params(img_w, img_h, cur_w, cur_h);
+                state.max_y = params.max_scroll;
+                let tag = current_tag.load(Ordering::Relaxed).max(1) as usize;
+                let start_y = if total_tags > 1 {
+                    params.max_scroll * (tag - 1) as f64 / (total_tags - 1) as f64
+                } else { 0.0 }.clamp(0.0, params.max_scroll);
+                state.current_y = start_y;
+                last_eff_w = cur_w;"""
+if old in s and new not in s:
+    s = s.replace(old, new)
+
+old = "                vp.set_source(0.0, 0.0, params.src_slice_w, params.src_slice_h);"
+new = "                vp.set_source(start_y, 0.0, params.src_slice_w, params.src_slice_h);"
+if old in s and new not in s:
+    s = s.replace(old, new)
+
+p.write_text(s)
 PY
 cargo build --release
 install -Dm755 target/release/scrollwall "$HOME/.local/bin/scrollwall.new"

@@ -418,6 +418,31 @@ hl.layer_rule({
     },
 })
 
+-- Обои (skwd-paper / scrollwall / видео) меняются без slide-анимации слоёв.
+hl.layer_rule({
+    name = "wallpaper-noanim",
+    no_anim = true,
+    match = {
+        namespace = "^wallpaper$",
+    },
+})
+
+hl.layer_rule({
+    name = "skwd-paper-noanim",
+    no_anim = true,
+    match = {
+        namespace = "^skwd-paper$",
+    },
+})
+
+hl.layer_rule({
+    name = "skwd-wall-vk-noanim",
+    no_anim = true,
+    match = {
+        namespace = "^skwd-wall-vk$",
+    },
+})
+
 hl.workspace_rule({ workspace = "1", monitor = "HDMI-A-1" })
 
 hl.workspace_rule({ workspace = "2", monitor = "HDMI-A-1" })
