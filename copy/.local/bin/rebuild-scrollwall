@@ -6,6 +6,44 @@ trap 'rm -rf "$tmp"' EXIT
 git clone --depth 1 https://github.com/fugusan/scrollwall.git "$tmp/scrollwall"
 cd "$tmp/scrollwall"
 grep -q '^serde_json' Cargo.toml || sed -i '/^clap = /a serde_json = "1"' Cargo.toml
+python3 - <<'PY'
+from pathlib import Path
+p = Path("src/main.rs")
+s = p.read_text()
+old = """fn get_focused_workspace_hyprland() -> Option<i32> {
+    let out = Command::new("hyprctl").arg("activeworkspace").output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let first = text.lines().next()?;
+    let parts: Vec<&str> = first.split_whitespace().collect();
+    if parts.len() >= 3 && parts[0] == "workspace" && parts[1] == "ID" {
+        return parts[2].parse().ok();
+    }
+    None
+}"""
+new = """fn get_focused_workspace_hyprland() -> Option<i32> {
+    if let Ok(out) = Command::new("hyprctl").args(["-j", "activeworkspace"]).output() {
+        if out.status.success() {
+            if let Ok(json) = serde_json::from_slice::<Value>(&out.stdout) {
+                if let Some(id) = json.get("id").and_then(Value::as_i64) {
+                    return Some(id as i32);
+                }
+            }
+        }
+    }
+    let out = Command::new("hyprctl").arg("activeworkspace").output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let first = text.lines().next()?;
+    let parts: Vec<&str> = first.split_whitespace().collect();
+    if parts.len() >= 3 && parts[0] == "workspace" {
+        let idx = if parts[1] == "ID" { 2 } else { 1 };
+        return parts.get(idx)?.parse().ok();
+    }
+    None
+}"""
+if old in s and new not in s:
+    p.write_text(s.replace(old, new))
+PY
 cargo build --release
-install -Dm755 target/release/scrollwall "$HOME/.local/bin/scrollwall"
+install -Dm755 target/release/scrollwall "$HOME/.local/bin/scrollwall.new"
+mv -f "$HOME/.local/bin/scrollwall.new" "$HOME/.local/bin/scrollwall"
 echo "scrollwall установлен: $HOME/.local/bin/scrollwall"
