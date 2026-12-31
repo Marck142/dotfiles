@@ -1,0 +1,112 @@
+#!/bin/bash
+# Панорама обоев по воркспейсам для Skwd v2 (только 1 монитор + статичные обои).
+# Рисует лёгкий слой scrollwall поверх рендера v2; на двух мониторах/видео
+# scrollwall останавливается, и работает штатный рендер skwd-walld.
+set -u
+BIN="$HOME/.local/bin/scrollwall"
+PAN_DIR="$HOME/.cache/skwd-wall-v2/pan"
+PIDFILE="$PAN_DIR/scrollwall.pid"
+LOG="$PAN_DIR/parallax.log"
+mkdir -p "$PAN_DIR"
+if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt 131072 ]; then
+    mv -f "$LOG" "$LOG.1"
+    : > "$LOG"
+fi
+exec 9>"$PAN_DIR/lock"
+flock 9
+
+kill_scrollwall() {
+    if [ -f "$PIDFILE" ]; then
+        old=$(cat "$PIDFILE" 2>/dev/null || true)
+        if [ -n "${old:-}" ] && kill -0 "$old" 2>/dev/null; then
+            kill "$old" 2>/dev/null || true
+        fi
+        rm -f "$PIDFILE"
+    fi
+    pkill -f "^$BIN " 2>/dev/null || true
+}
+
+SRC="${1:-}"
+TYPE="${2:-static}"
+MONS=$(hyprctl monitors -j 2>/dev/null) || { kill_scrollwall; exit 0; }
+MON_COUNT=$(printf '%s' "$MONS" | jq -r '[.[] | select(.disabled != true)] | length' 2>/dev/null || echo 0)
+ACTIVE_MON=$(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | .name' 2>/dev/null | head -1)
+if [ "$SRC" = "--refresh" ] || [ -z "$SRC" ]; then
+    OUT_JSON=$(~/.local/bin/skwd-helm outputs --json 2>/dev/null || true)
+    SRC=$(printf '%s' "$OUT_JSON" | jq -r --arg mon "${ACTIVE_MON:-}" '[.outputs[]? | select(.name == $mon and .current != "")][0].current // empty' 2>/dev/null)
+    if [ -z "$SRC" ]; then
+        SRC=$(printf '%s' "$OUT_JSON" | jq -r '[.outputs[]? | select(.current != "")][0].current // empty' 2>/dev/null)
+        TYPE=$(printf '%s' "$OUT_JSON" | jq -r '[.outputs[]? | select(.current != "")][0].type // "static"' 2>/dev/null)
+    else
+        TYPE=$(printf '%s' "$OUT_JSON" | jq -r --arg mon "${ACTIVE_MON:-}" '[.outputs[]? | select(.name == $mon)][0].type // "static"' 2>/dev/null)
+    fi
+fi
+
+if [ "$TYPE" != "static" ] || [ -z "$SRC" ] || [ ! -f "$SRC" ]; then
+    kill_scrollwall
+    exit 0
+fi
+
+if [ ! -x "$BIN" ]; then
+    kill_scrollwall
+    exit 0
+fi
+
+if [ "${MON_COUNT:-0}" -ne 1 ]; then
+    kill_scrollwall
+    exit 0
+fi
+read -r NAME MX MY MW MH < <(printf '%s' "$MONS" | jq -r '.[] | select(.disabled != true) | [.name, .x, .y, .width, .height] | @tsv' | head -1)
+[ -n "${MW:-}" ] && [ "$MW" -gt 0 ] || { kill_scrollwall; exit 0; }
+
+# Если старый skwd-wall успел сжать картинку, берём оригинал из его trash.
+key="$(basename "$SRC")"
+key="${key%.*}"
+best=""
+shopt -s nullglob
+for f in "$HOME/.cache/skwd-wall/wallpaper/trash/images/"*"_${key}".*; do
+    [ -f "$f" ] || continue
+    if [ -z "$best" ] || [ "$(stat -c%s "$f")" -gt "$(stat -c%s "$best")" ]; then
+        best="$f"
+    fi
+done
+shopt -u nullglob
+[ -n "$best" ] && SRC="$best"
+
+DIMS=$(magick identify -format '%w %h' "$SRC" 2>/dev/null | head -1)
+IW="${DIMS% *}"; IH="${DIMS#* }"
+case "${IW:-}:${IH:-}" in
+    *[!0-9:]*|:|*:) kill_scrollwall; exit 0 ;;
+esac
+[ "${IW:-0}" -gt 0 ] && [ "${IH:-0}" -gt 0 ] || { kill_scrollwall; exit 0; }
+
+PANF=$(awk -v iw="$IW" -v ih="$IH" -v mw="$MW" -v mh="$MH" 'BEGIN{
+    nw = iw * mh / ih;
+    f = nw / mw;
+    if (f < 1.4) f = 1.4;
+    if (f > 2.5) f = 2.5;
+    printf "%.4f", f
+}')
+STRIP_W=$(awk -v mw="$MW" -v f="$PANF" 'BEGIN{printf "%.0f", mw * f}')
+VER=$(date +%s%N)
+STRIP="$PAN_DIR/strip-${VER}.jpg"
+
+if ! magick "$SRC" -auto-orient -resize "${STRIP_W}x${MH}^" -gravity center -extent "${STRIP_W}x${MH}" -quality 95 "$STRIP" 2>>"$LOG"; then
+    echo "$(date -Is) magick strip failed for $SRC" >> "$LOG"
+    kill_scrollwall
+    exit 1
+fi
+
+kill_scrollwall
+echo "$(date -Is) pan start src=$SRC strip=$STRIP factor=$PANF" >> "$LOG"
+setsid "$BIN" -i "$STRIP" -f 60 -t 10 -s 260 -d 24 -m 1 -p 50 >>"$LOG" 2>&1 9>&- &
+pid=$!
+echo "$pid" > "$PIDFILE"
+sleep 0.25
+if ! kill -0 "$pid" 2>/dev/null; then
+    echo "$(date -Is) scrollwall exited, fallback to v2 renderer" >> "$LOG"
+    rm -f "$PIDFILE"
+    exit 0
+fi
+find "$PAN_DIR" -maxdepth 1 -type f -name 'strip-*.jpg' ! -name "$(basename "$STRIP")" -delete 2>/dev/null || true
+exit 0

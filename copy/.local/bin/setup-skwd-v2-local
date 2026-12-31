@@ -1,0 +1,24 @@
+#!/bin/bash
+# Установка Skwd v2 без root: распаковывает официальные release-пакеты в
+# ~/.local/share/skwd-v2/root и делает симлинки в ~/.local/bin.
+set -euo pipefail
+VERSION="${1:-v1.0.1}"
+VER="${VERSION#v}"
+ROOT="$HOME/.local/share/skwd-v2/root"
+BIN="$HOME/.local/bin"
+BASE="https://github.com/liixini/skwd-wall/releases/download/$VERSION"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$ROOT" "$BIN"
+for pkg in skwd-deck skwd-paper skwd-wall-v2; do
+    name="$pkg-$VER-1-x86_64.pkg.tar.zst"
+    echo "Скачиваю $name..."
+    curl -fL --retry 2 --max-time 300 -o "$tmp/$name" "$BASE/$name"
+    bsdtar -xf "$tmp/$name" -C "$ROOT"
+done
+for b in "$ROOT"/usr/bin/*; do
+    [ -x "$b" ] || continue
+    ln -sf "$b" "$BIN/$(basename "$b")"
+done
+echo "Skwd v2 $VER установлен в $ROOT; команды доступны в $BIN"
+echo "Дальше: systemctl --user daemon-reload && systemctl --user enable --now skwd-walld.service"

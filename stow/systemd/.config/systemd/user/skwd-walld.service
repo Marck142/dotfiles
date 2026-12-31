@@ -1,0 +1,16 @@
+[Unit]
+Description=Skwd v2 wallpaper service
+After=graphical-session.target
+PartOf=graphical-session.target
+Conflicts=skwd-daemon.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/skwd-walld --wait-for-session
+Restart=on-failure
+RestartSec=2
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=QT_FFMPEG_DECODING_HW_DEVICE_TYPES=
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,11 @@
+#!/bin/bash
+# Сборка лёгкого слоя панорамных обоев scrollwall в ~/.local/bin/scrollwall.
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git clone --depth 1 https://github.com/fugusan/scrollwall.git "$tmp/scrollwall"
+cd "$tmp/scrollwall"
+grep -q '^serde_json' Cargo.toml || sed -i '/^clap = /a serde_json = "1"' Cargo.toml
+cargo build --release
+install -Dm755 target/release/scrollwall "$HOME/.local/bin/scrollwall"
+echo "scrollwall установлен: $HOME/.local/bin/scrollwall"

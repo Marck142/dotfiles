@@ -8,7 +8,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("hyprctl setcursor " .. cursor .. " 24")
-    hl.exec_cmd("systemctl --user start skwd-daemon")
+    hl.exec_cmd("systemctl --user start skwd-walld")
     hl.exec_cmd(scripts .. "/startup.sh")
 
     -- Фокус на основной монитор, если он подключён; иначе на первый доступный.

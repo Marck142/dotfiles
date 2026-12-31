@@ -14,5 +14,9 @@ if command -v swaync >/dev/null 2>&1; then
     fi
 fi
 
+if pgrep -x waybar >/dev/null 2>&1; then
+    pkill -SIGUSR2 waybar 2>/dev/null || true
+fi
+
 hyprctl reload >/dev/null 2>&1
 exit 0

@@ -2,10 +2,10 @@
 pyprland
 pywal-git
 grimblast-git
-skwd-daemon-bin
-skwd-wall
+skwd-deck
+skwd-wall-v2
 sddm-silent-theme
 bibata-cursor-theme
 tokyonight-gtk-theme-git
 redhat-fonts
-skwd-paper-bin
+skwd-paper

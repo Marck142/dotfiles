@@ -10,8 +10,8 @@ local toggle_all_floating = require("lua57.configs.actions").toggle_all_floating
 -- Custom Variables
 
 -- Change Wallpaper
-hl.bind("SUPER + W", hl.dsp.exec_cmd("skwd wall list | jq -c '.wallpapers[] | {path: (if .type == \"video\" then .video_file else .name end), type: .type}' | shuf -n 1 | xargs -0 -I {} skwd wall apply '{}'"))
-hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("skwd wall toggle"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd("~/.local/bin/skwd-helm random"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("~/.local/bin/skwd-wall-v2"))
 
 -- Screenshot
 hl.bind("F12", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh"))

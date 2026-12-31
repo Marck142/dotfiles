@@ -86,3 +86,6 @@ cava
 gum
 thefuck
 mpv
+
+# --- сборка scrollwall (панорама обоев)
+rust

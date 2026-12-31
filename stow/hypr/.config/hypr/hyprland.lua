@@ -55,8 +55,8 @@ require("lua57.configs.animation")
 -- При подключении/отключении монитора пересобираем span-раскладку обоев
 -- (на одном мониторе включается перекат, на двух — статичное продолжение).
 hl.on("monitor.added", function()
-    hl.exec_cmd(assert(os.getenv("HOME")) .. "/.local/bin/skwd-span-apply")
+    hl.exec_cmd(assert(os.getenv("HOME")) .. "/.local/bin/skwd_v2_parallax --refresh")
 end)
 hl.on("monitor.removed", function()
-    hl.exec_cmd(assert(os.getenv("HOME")) .. "/.local/bin/skwd-span-apply")
+    hl.exec_cmd(assert(os.getenv("HOME")) .. "/.local/bin/skwd_v2_parallax --refresh")
 end)

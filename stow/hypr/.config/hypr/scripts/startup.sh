@@ -15,8 +15,11 @@ if [[ ! -f "$HOME/.cache/wal/colors.json" && -f "$wallpaper" ]]; then
     "$scripts_dir/pywal.sh" >/dev/null 2>&1 || true
 fi
 
-# Восстановление span-раскладки после того, как skwd-daemon вернёт обои.
-( "$HOME/.local/bin/skwd-span-boot" >/dev/null 2>&1 & )
+# Восстановление span-раскладки для старого skwd-daemon (v1).
+# В режиме skwd-walld (v2) обои рисует сам демон.
+if pgrep -x skwd-daemon >/dev/null 2>&1; then
+    ( "$HOME/.local/bin/skwd-span-boot" >/dev/null 2>&1 & )
+fi
 
 # Долгоживущие процессы сессии: запускаем по одному разу.
 pgrep -x waybar >/dev/null || (waybar >/dev/null 2>&1 &)

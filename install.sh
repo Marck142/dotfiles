@@ -200,7 +200,18 @@ enable_services() {
     if command -v fish >/dev/null && [[ "${SHELL:-}" != *fish ]]; then run chsh -s "$(command -v fish)" || FAILED+=("оболочка fish"); fi
     if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
         run systemctl --user daemon-reload || FAILED+=("systemd --user daemon-reload")
-        run systemctl --user enable skwd-daemon.service hypr-mem-warn.timer || FAILED+=("user services")
+        run systemctl --user enable skwd-walld.service hypr-mem-warn.timer || FAILED+=("user services")
+    fi
+}
+
+install_scrollwall() {
+    log "Слой панорамных обоев scrollwall"
+    if [[ -x "$HOME/.local/bin/scrollwall" ]]; then return; fi
+    if ((DRY)); then echo "  + ~/.local/bin/rebuild-scrollwall"; return; fi
+    if [[ -x "$HOME/.local/bin/rebuild-scrollwall" ]] && command -v cargo >/dev/null 2>&1; then
+        "$HOME/.local/bin/rebuild-scrollwall" || FAILED+=("scrollwall")
+    else
+        warn "scrollwall не собран (нужны cargo/rust); запустите ~/.local/bin/rebuild-scrollwall позже"
     fi
 }
 
@@ -208,6 +219,7 @@ enable_services() {
 ((PKGS && AUR)) && install_aur
 ((PKGS))  && install_hypr_plugins
 ((LINKS)) && copy_configs
+((LINKS)) && install_scrollwall
 ((SYSTEM)) && { if install_system; then install_sddm_sudoers; fi; }
 ((PKGS))  && enable_services
 
@@ -220,7 +232,7 @@ fi
 cat <<'MSG'
 
 Дальше:
-  1. Положите обои в ~/Pictures/Wallpapers и запустите ~/.config/hypr/scripts/pywal.sh после выбора обоев.
+  1. Положите обои в ~/Pictures/Wallpapers: цвета подтянутся автоматически при выборе обоев (skwd-wall-v2).
   2. Перезагрузитесь и на экране входа выберите сессию Hyprland.
   3. Заменённые файлы лежат в ~/.dotfiles-backup-*
 MSG
