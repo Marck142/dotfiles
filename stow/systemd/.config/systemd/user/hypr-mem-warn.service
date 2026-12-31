@@ -1,0 +1,6 @@
+[Unit]
+Description=Hyprland memory usage warning
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hypr-mem-warn

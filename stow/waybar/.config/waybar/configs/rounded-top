@@ -19,7 +19,7 @@
         "idle_inhibitor", 
         "custom/nightlight", 
         "custom/clipboard",
-        "custom/keyboard",
+        "hyprland/language",
         "custom/weather",
         "mpris"
     ],

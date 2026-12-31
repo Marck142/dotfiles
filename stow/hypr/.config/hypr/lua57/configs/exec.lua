@@ -10,13 +10,17 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprctl setcursor " .. cursor .. " 24")
     hl.exec_cmd("systemctl --user start skwd-daemon")
     hl.exec_cmd(scripts .. "/startup.sh")
-    hl.exec_cmd("killall -q waybar; waybar")
-    hl.exec_cmd("swaync &")
-    hl.exec_cmd("hypridle &")
-    hl.exec_cmd(scripts .. "/polkit.sh")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    hl.exec_cmd("pypr &")
-    hl.dispatch(hl.dsp.focus({ monitor = "HDMI-A-1" }))
-    -- hl.exec_cmd("corectrl &")
+
+    -- Фокус на основной монитор, если он подключён; иначе на первый доступный.
+    local ok, monitors = pcall(hl.get_monitors)
+    local target = nil
+    if ok and type(monitors) == "table" then
+        for _, m in ipairs(monitors) do
+            if m.name == "HDMI-A-1" then target = m.name; break end
+        end
+        if not target and #monitors > 0 then target = monitors[1].name end
+    end
+    if target then
+        pcall(function() hl.dispatch(hl.dsp.focus({ monitor = target })) end)
+    end
 end)

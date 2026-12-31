@@ -15,7 +15,7 @@
     // power menu ( universal )
     "custom/power_btn": {
         "format": "",
-        "on-click": "~/.config/hypr/scripts/powermenu.sh",
+        "on-click": "~/.config/hypr/lua57/scripts/powermenu.sh",
         "tooltip": false
     },
 
@@ -56,7 +56,7 @@
     // waybar cava ( haven't add in the waybar )
     "custom/cava": {
         "exec": "~/.config/hypr/scripts/cava.sh",
-        "framerate": 60
+        "framerate": 30
     },
 
     
@@ -66,7 +66,8 @@
         "exec": "~/.config/hypr/scripts/cliphist.sh l",
         "on-click": "~/.config/hypr/scripts/cliphist.sh c",
         "on-click-right": "~/.config/hypr/scripts/cliphist.sh w",
-        "interval": 1,
+        "interval": "once",
+        "signal": 7,
         "tooltip-format": "You have {} items copied"
     },
 
@@ -91,7 +92,8 @@
         "on-click-right": "~/.config/hypr/scripts/nightlight.sh --def",
         "tooltip": true,
         "tooltip-format": "Left Click: set temp 5000k\nRight Click: set temp default",
-        "interval": 1
+        "interval": "once",
+        "signal": 5
     },
 
     // Wallpaper
@@ -170,7 +172,7 @@
     
     "custom/keyboard": {
         "exec": "~/.config/hypr/scripts/keyboard-layout.sh",
-        "interval": 1,
+        "interval": 5,
         "return-type": "json",
         "tooltip": true,
         "on-click": "hyprctl switchxkblayout gaming-kb-gaming-kb next"

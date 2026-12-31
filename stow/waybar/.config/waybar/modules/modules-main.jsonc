@@ -38,7 +38,7 @@
         "format": "<span foreground='#99ffdd'> {bandwidthDownBytes}</span> <span foreground='#ffcc66'> {bandwidthUpBytes}</span>",
         "format-disconnected": "󰖪 ",
         "tooltip": false,
-        "interval": 1,
+        "interval": 3,
         "max-length": 30,
     	"format-icons": [
     		"󰤯", "󰤟", "󰤢", "󰤥", "󰤨"

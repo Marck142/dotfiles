@@ -22,6 +22,7 @@ cd ~/dotfiles
 Конфиги из `stow/<приложение>/` и `copy/` копируются в домашнюю папку.
 Заменяемые файлы и ссылки переносятся в `~/.dotfiles-backup-*`.
 Неразрешимые исходные ссылки пропускаются с предупреждением.
+Перед коммитом или перезаходом в сессию можно проверить конфиги: `./check.sh` (bash/luac, `Hyprland --verify-config`, `install.sh --dry-run`, сверка `.keybinds` с `keybinds.lua`).
 
 ## После установки
 1. Положите обои в `~/Pictures/Wallpapers`, выберите их и запустите `~/.config/hypr/scripts/pywal.sh` для обновления цветов.
@@ -35,5 +36,8 @@ cd ~/dotfiles
 ## Заметки
 - Цвета pywal копируются скриптом `pywal.sh` после генерации, поэтому повторно запускайте его при смене палитры.
 - Фон SDDM и обои не входят в репозиторий.
-- `skwd-span-apply` / `skwd-span-boot` из `copy/.local/bin/` и `stow/quickshell/` добавляют продолжение обоев на второй монитор (span) и панорамный перекат обоев при смене воркспейса на одном мониторе. Для видео используется `skwd-paper-v2` из AUR-пакета `skwd-paper-bin`.
+- `skwd-span-apply` / `skwd-span-boot` / `skwd-span-watchdog` из `copy/.local/bin/` и `stow/quickshell/` добавляют продолжение обоев на второй монитор (span) и панорамный перекат обоев при смене воркспейса на одном мониторе. Для видео используется `skwd-paper-v2` из AUR-пакета `skwd-paper-bin`; при сбое слоя watchdog откатывается на обычный span.
+- Уведомление о 80% памяти вынесено в systemd-таймер `hypr-mem-warn.timer` (без вечного цикла `system.sh`).
+- Погода настраивается в локальном `~/.config/waybar/weather.conf` (он в `.gitignore`); при установке создаётся из `weather.conf.example`.
+- Локальный `hyprexpo.so` можно пересобрать после обновления Hyprland командой `~/.local/bin/rebuild-hyprexpo`.
 - После обновления Hyprland повторите `hyprpm update`, чтобы пересобрать плагины под новый ABI.

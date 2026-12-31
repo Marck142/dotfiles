@@ -116,6 +116,10 @@ copy_configs() {
             run cp -L -R --preserve=mode,timestamps "$actual" "$dst" || FAILED+=("копирование: $rel")
         done < <(find "$root" -mindepth 1 \( -type f -o -type l \) -print0)
     done
+    local weather="$HOME/.config/waybar/weather.conf"
+    if [[ ! -f "$weather" && -f "$HOME/.config/waybar/weather.conf.example" ]]; then
+        run cp "$HOME/.config/waybar/weather.conf.example" "$weather" || FAILED+=("weather.conf")
+    fi
     [[ -d "$bak" ]] && echo "  Заменённые файлы сохранены в $bak"
     return 0
 }
@@ -185,6 +189,10 @@ enable_services() {
     done
     run sudo systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service || FAILED+=("службы PipeWire")
     if command -v fish >/dev/null && [[ "${SHELL:-}" != *fish ]]; then run chsh -s "$(command -v fish)" || FAILED+=("оболочка fish"); fi
+    if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+        run systemctl --user daemon-reload || FAILED+=("systemd --user daemon-reload")
+        run systemctl --user enable skwd-daemon.service hypr-mem-warn.timer || FAILED+=("user services")
+    fi
 }
 
 ((PKGS))  && install_native

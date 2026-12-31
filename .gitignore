@@ -22,3 +22,5 @@ stow/*/.config/rofi/themes/rofi-colors.rasi
 stow/*/.config/waybar/style/theme.css
 stow/*/.config/hypr/configs/colors-hyprland.conf
 stow/*/.config/swaync/colors.css
+# локальный ключ погоды
+stow/waybar/.config/waybar/weather.conf

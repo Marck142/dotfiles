@@ -17,6 +17,10 @@ OUTPUTS_JSON="$HOME/.cache/skwd-wall/outputs.json"
 LOG="$SPAN_CACHE/span.log"
 RENDER_DIR="$SPAN_CACHE/render"
 mkdir -p "$SPAN_CACHE" "$RENDER_DIR"
+if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt 262144 ]; then
+    mv -f "$LOG" "$LOG.1"
+    : > "$LOG"
+fi
 exec 9>"$SPAN_CACHE/lock"
 flock 9
 
@@ -156,6 +160,8 @@ if [ "$TYPE" = "static" ]; then
     fi
     jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
     echo "$(date -Is) static parallax-> $SRC" >> "$LOG"
+    [ -x "$HOME/.local/bin/skwd-span-watchdog" ] && \
+        setsid "$HOME/.local/bin/skwd-span-watchdog" "$SRC" "$TYPE" >/dev/null 2>&1 9>&- &
     exit 0
 fi
 
@@ -174,6 +180,8 @@ stop_old_renderers
 echo "$(date -Is) video span-> $SRC" >> "$LOG"
 if "$V2" apply '*' "$SRC" --fill-mode span --replace-all --transition --duration-ms 500 --mute true >/dev/null 2>>"$LOG" 9>&-; then
     jq -n --arg src "$SRC" --arg type "$TYPE" '{src:$src,type:$type}' > "$SPAN_CACHE/source.json"
+    [ -x "$HOME/.local/bin/skwd-span-watchdog" ] && \
+        setsid "$HOME/.local/bin/skwd-span-watchdog" "$SRC" "$TYPE" >/dev/null 2>&1 9>&- &
 else
     echo "$(date -Is) skwd-paper-v2 apply failed" >> "$LOG"
 fi

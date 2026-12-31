@@ -30,7 +30,7 @@
     "modules-right": [
         "tray",
         "custom/updater",
-        "custom/keyboard",
+        "hyprland/language",
         "custom/vpn",
         "network",
         "pulseaudio",

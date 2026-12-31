@@ -1,32 +1,34 @@
 #!/bin/bash
-
 scripts_dir="$HOME/.config/hypr/scripts"
 wallpaper="$HOME/.config/hypr/.cache/current_wallpaper.png"
 
-# if openbangla keyboard is installed, the
 if [[ -d "/usr/share/openbangla-keyboard" ]]; then
-    fcitx5 &> /dev/null
+    pgrep -x fcitx5 >/dev/null || (fcitx5 &> /dev/null &)
 fi
 
+"$scripts_dir/notification.sh" sys >/dev/null 2>&1 &
 
-"$scripts_dir/notification.sh" sys
-if [[ -f "$wallpaper" ]]; then
-    "$scripts_dir/wallcache.sh"
-    "$scripts_dir/pywal.sh"
+# Цвета и кэш обоев обычно уже созданы skwd_callback при смене обоев.
+# На первом входе, если кэша ещё нет, генерируем один раз.
+if [[ ! -f "$HOME/.cache/wal/colors.json" && -f "$wallpaper" ]]; then
+    "$scripts_dir/wallcache.sh" >/dev/null 2>&1 || true
+    "$scripts_dir/pywal.sh" >/dev/null 2>&1 || true
 fi
+
+# Восстановление span-раскладки после того, как skwd-daemon вернёт обои.
 ( "$HOME/.local/bin/skwd-span-boot" >/dev/null 2>&1 & )
-pgrep -f "^/bin/bash $scripts_dir/system.sh" >/dev/null || "$scripts_dir/system.sh" run &
 
+# Долгоживущие процессы сессии: запускаем по одному разу.
+pgrep -x waybar >/dev/null || (waybar >/dev/null 2>&1 &)
+pgrep -x swaync >/dev/null || (swaync >/dev/null 2>&1 &)
+pgrep -x hypridle >/dev/null || (hypridle >/dev/null 2>&1 &)
+pgrep -x pypr >/dev/null || (pypr >/dev/null 2>&1 &)
+"$scripts_dir/polkit.sh" >/dev/null 2>&1 &
 
-#_____ setup monitor ( updated teh monitor.conf for the high resolution and higher refresh rate )
+# История буфера: после записи сигналим waybar (сигнал 7) обновить счётчик.
+pgrep -f 'wl-paste --type text --watch' >/dev/null || \
+    (wl-paste --type text --watch "$scripts_dir/cliphist_watch.sh" >/dev/null 2>&1 &)
+pgrep -f 'wl-paste --type image --watch' >/dev/null || \
+    (wl-paste --type image --watch "$scripts_dir/cliphist_watch.sh" >/dev/null 2>&1 &)
 
-# monitor_setting=$(cat $monitor_config | grep "monitor")
-# monitor_icon="$HOME/.config/hypr/icons/monitor.png"
-# if [[ "$monitor_setting" == "monitor=,preferred,auto,auto" ]]; then
-#     notify-send -i "$monitor_icon" "Monitor Setup" "A popup for your monitor configuration will appear within 5 seconds." && sleep 5
-#     kitty --title monitor sh -c "$scripts_dir/monitor.sh"
-# fi
-#
-# sleep 3
-
-"$scripts_dir/default_browser.sh"
+"$scripts_dir/default_browser.sh" >/dev/null 2>&1 &

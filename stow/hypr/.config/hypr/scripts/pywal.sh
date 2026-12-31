@@ -1,149 +1,114 @@
 #!/bin/bash
+set -uo pipefail
 
 scripts_dir="$HOME/.config/hypr/scripts"
-current_wallpaper="$HOME/.config/hypr/.cache/current_wallpaper.png"
-current_mode=$(cat "$HOME/.config/hypr/.cache/.current_mode" 2>/dev/null || true)
+cache_dir="$HOME/.config/hypr/.cache"
+current_wallpaper="$cache_dir/current_wallpaper.png"
+mode_file="$cache_dir/.current_mode"
 
-current_wallpaper="$HOME/.config/hypr/.cache/current_wallpaper.png"
+# Генерируем палитру pywal (если есть текущие обои).
 if [[ -f "$current_wallpaper" ]]; then
     rm -rf "$HOME/.cache/wal/schemes"
-    if [[ -f "$HOME/.config/hypr/.cache/.current_mode" ]]; then
-        if [[ "$current_mode" == "dark" ]]; then
-            wal -q -e -i "$current_wallpaper"
-        elif [[ "$current_mode" == "light" ]]; then
-            wal -q -e -l -i "$current_wallpaper"
-        fi
+    if [[ -f "$mode_file" ]]; then
+        case "$(cat "$mode_file" 2>/dev/null || true)" in
+            dark)  wal -q -e -i "$current_wallpaper" ;;
+            light) wal -q -e -l -i "$current_wallpaper" ;;
+            *)     wal -q -e -i "$current_wallpaper" ;;
+        esac
     else
         wal -q -e -i "$current_wallpaper"
     fi
 fi
 
 colors_file="$HOME/.cache/wal/colors.json"
-
-# hyprland colors.
-hyprcolor="$HOME/.config/hypr/configs/colors-hyprland.conf"
-copy_color() {
-    local src="$1" dst="$2"
-    [[ -f "$src" ]] || { echo "Нет файла цветов: $src" >&2; return 1; }
-    mkdir -p "$(dirname "$dst")" || return 1
-    [[ -L "$dst" ]] && rm -f "$dst"
-    cp "$src" "$dst"
-}
-copy_color "$HOME/.cache/wal/colors-hyprland.conf" "$hyprcolor"
-
-# setting kitty colors 
-kitty_colors="$HOME/.cache/wal/colors-kitty.conf"
-kitty="$HOME/.config/kitty/kitty.conf"
-
-# Define a function to extract a specific color
-extract_color() {
-  color_keyword="$1"
-  grep "^${color_keyword}" $kitty_colors | awk '{print $2}'
-}
-
-# Extract background and foreground colors
-active_border_color=$(extract_color "foreground")
-inactive_border_color=$(extract_color "color5")
-
-# kitty colors
-sed -i "s/active_border_color .*$/active_border_color $active_border_color/g" "$kitty"
-sed -i "s/inactive_border_color .*$/inactive_border_color $inactive_border_color/g" "$kitty"
-
-copy_color "$HOME/.cache/wal/colors-kitty.conf" "$HOME/.config/kitty/colors-kitty.conf"
-
-# Apply new colors dynamically
-kill -SIGUSR1 $(pidof kitty)
-
-# setting rofi theme
-copy_color "$HOME/.cache/wal/colors-rofi-dark.rasi" "$HOME/.config/rofi/themes/rofi-colors.rasi"
-
-# setting waybar colors
-copy_color "$HOME/.cache/wal/colors-waybar.css" "$HOME/.config/waybar/style/theme.css"
-
-# setting swaync colors
-command -v swaync >/dev/null && copy_color "$HOME/.cache/wal/colors-swaync.css" "$HOME/.config/swaync/colors.css"
-
-# Rofi menu themes are loaded from rofi-colors.rasi at runtime.
-monitor_setup_script="$scripts_dir/monitor.sh"
-
-background_color=$(jq -r '.special.background' "$colors_file")
-foreground_color=$(jq -r '.special.foreground' "$colors_file")
-
-sed -i "s/--spinner.foreground .*/--spinner.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-sed -i "s/--title.foreground .*/--title.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-sed -i "s/--header.foreground .*/--header.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-sed -i "s/--selected.foreground .*/--selected.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-sed -i "s/--cursor.foreground .*/--cursor.foreground \"$foreground_color\" \\\/g" "$monitor_setup_script"
-# ----- Dunst
-dunst_file="$HOME/.config/dunst/dunstrc"
-colors_file="$HOME/.cache/wal/colors.json"
-
-# Function to update Dunst colors
-update_dunst_colors() {
-    frame=$(jq -r '.special.foreground' "$colors_file")
-    low_bg=$(jq -r '.colors.color0' "$colors_file")
-    low_fg=$(jq -r '.colors.color7' "$colors_file")
-    normal_bg=$(jq -r '.special.background' "$colors_file")
-    normal_fg=$(jq -r '.special.foreground' "$colors_file")
-
-    # Update Dunst configuration (убрали лишние кавычки в sed, чтобы соответствовать твоему dunstrc)
-    sed -i "s/^    frame_color = .*/    frame_color = $frame/g" "$dunst_file"
-    sed -i "/^\[urgency_low\]/,/^\[/ s/^    background = .*/    background = \"$low_bg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_low\]/,/^\[/ s/^    foreground = .*/    foreground = \"$low_fg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_low\]/,/^\[/ s/^    frame_color = .*/    frame_color = $frame/g" "$dunst_file"
-    sed -i "/^\[urgency_normal\]/,/^\[/ s/^    background = .*/    background = \"${normal_bg}80\"/g" "$dunst_file"
-    sed -i "/^\[urgency_normal\]/,/^\[/ s/^    foreground = .*/    foreground = \"$normal_fg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_normal\]/,/^\[/ s/^    frame_color = .*/    frame_color = $frame/g" "$dunst_file"
-    sed -i "/^\[urgency_critical\]/,/^\[/ s/^    foreground = .*/    foreground = \"$normal_fg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_critical\]/,/^\[/ s/^    frame_color = .*/    frame_color = $frame/g" "$dunst_file"
-
-    # ПРИНУДИТЕЛЬНЫЙ ПЕРЕЗАПУСК DUNST (Решает проблему "через раз")
-    if pgrep -x dunst > /dev/null; then
-        killall dunst
-        sleep 0.2
-    fi
-    dunst &
-}
-
-[[ -n "$(command -v dunst)" ]] && update_dunst_colors
-
-# remove these part if you don't like the colors according to your wallpaper.
-if [ -f "$colors_file" ]; then
-    # Extract background and foreground colors using jq
-    background_color=$(jq -r '.special.background' "$colors_file")
-    foreground_color=$(jq -r '.special.foreground' "$colors_file")
-
-    # Path to VS Code settings.json file
-    vscode_settings_file="$HOME/.config/Code/User/settings.json"
-
-    # Check if the VS Code settings file exists
-    if [[ -f "$vscode_settings_file" ]]; then
-        sed -i "s/\"editor.background\":\ \".*\"/\"editor.background\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"sideBar.background\":\ \".*\"/\"sideBar.background\": \"$background_color\"/" "$vscode_settings_file"
-
-        # Uncomment and update more settings as neede
-        sed -i "s/\"sideBar.border\":\ \".*\"/\"sideBar.border\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"sideBar.foreground\":\ \".*\"/\"sideBar.foreground\": \"$foreground_color\"/" "$vscode_settings_file"
-        sed -i "s/\"editorGroupHeader.tabsBackground\":\ \".*\"/\"editorGroupHeader.tabsBackground\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"activityBar.background\":\ \".*\"/\"activityBar.background\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"activityBar.border\":\ \".*\"/\"activityBar.border\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"activityBar.foreground\":\ \".*\"/\"activityBar.foreground\": \"$foreground_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.activeBackground\":\ \".*\"/\"tab.activeBackground\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.activeForeground\":\ \".*\"/\"tab.activeForeground\": \"$foreground_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.activeBorder\":\ \".*\"/\"tab.activeBorder\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.border\":\ \".*\"/\"tab.border\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.inactiveBackground\":\ \".*\"/\"tab.inactiveBackground\": \"$background_color\"/" "$vscode_settings_file"
-        sed -i "s/\"tab.inactiveForeground\":\ \".*\"/\"tab.inactiveForeground\": \"$foreground_color\"/" "$vscode_settings_file"
-        sed -i "s/\"terminal.foreground\":\ \".*\"/\"terminal.foreground\": \"$foreground_color\"/" "$vscode_settings_file"
-        sed -i "s/\"terminal.background\":\ \".*\"/\"terminal.background\": \"$background_color\"/" "$vscode_settings_file"
-    fi
-else
-    echo "Colors file not found!"
+if [[ ! -f "$colors_file" ]]; then
+    echo "Colors file not found!" >&2
     exit 1
 fi
 
-# Refresh the scripts
-sleep 0.5
-"${scripts_dir}/Refresh.sh"
+copy_color() {
+    local src="$1" dst="$2"
+    [[ -f "$src" ]] || return 0
+    mkdir -p "$(dirname "$dst")" || return 0
+    [[ -L "$dst" ]] && rm -f "$dst"
+    cp -f "$src" "$dst" || true
+}
 
-# ------------------------
+# Hyprland-палитра (используется Lua-конфигом при reload).
+copy_color "$HOME/.cache/wal/colors-hyprland.conf" "$HOME/.config/hypr/configs/colors-hyprland.conf"
+
+# Kitty: цвета + аккуратное обновление рамок активного окна.
+kitty_colors="$HOME/.cache/wal/colors-kitty.conf"
+kitty_conf="$HOME/.config/kitty/kitty.conf"
+if [[ -f "$kitty_colors" ]]; then
+    active_border_color=$(awk '$1 == "foreground" { print $2; exit }' "$kitty_colors")
+    inactive_border_color=$(awk '$1 == "color5" { print $2; exit }' "$kitty_colors")
+    if [[ -f "$kitty_conf" && -n "$active_border_color" && -n "$inactive_border_color" ]]; then
+        sed -i -E \
+            -e "s/^active_border_color .*/active_border_color ${active_border_color}/" \
+            -e "s/^inactive_border_color .*/inactive_border_color ${inactive_border_color}/" \
+            "$kitty_conf"
+    fi
+    copy_color "$kitty_colors" "$HOME/.config/kitty/colors-kitty.conf"
+    if pgrep -x kitty >/dev/null 2>&1; then
+        # shellcheck disable=SC2046
+        kill -SIGUSR1 $(pgrep -x kitty) 2>/dev/null || true
+    fi
+fi
+
+# Rofi, Waybar, SwayNC, GTK.
+copy_color "$HOME/.cache/wal/colors-rofi-dark.rasi" "$HOME/.config/rofi/themes/rofi-colors.rasi"
+copy_color "$HOME/.cache/wal/colors-waybar.css" "$HOME/.config/waybar/style/theme.css"
+if command -v swaync >/dev/null 2>&1; then
+    copy_color "$HOME/.cache/wal/colors-swaync.css" "$HOME/.config/swaync/colors.css"
+fi
+copy_color "$HOME/.cache/wal/colors.css" "$HOME/.config/gtk-3.0/colors.css"
+
+background_color=$(jq -r '.special.background // empty' "$colors_file")
+foreground_color=$(jq -r '.special.foreground // empty' "$colors_file")
+
+# Цвета в monitor.sh (если файл есть).
+monitor_setup_script="$scripts_dir/monitor.sh"
+if [[ -f "$monitor_setup_script" && -n "$foreground_color" ]]; then
+    sed -i -E \
+        -e "s/--spinner.foreground .*/--spinner.foreground \"${foreground_color}\" \\\\/" \
+        -e "s/--title.foreground .*/--title.foreground \"${foreground_color}\" \\\\/" \
+        -e "s/--header.foreground .*/--header.foreground \"${foreground_color}\" \\\\/" \
+        -e "s/--selected.foreground .*/--selected.foreground \"${foreground_color}\" \\\\/" \
+        -e "s/--cursor.foreground .*/--cursor.foreground \"${foreground_color}\" \\\\/" \
+        "$monitor_setup_script"
+fi
+
+# VS Code settings.json: правим через jq, не ломая JSON.
+vscode_settings_file="$HOME/.config/Code/User/settings.json"
+if [[ -f "$vscode_settings_file" && -n "$background_color" && -n "$foreground_color" ]] \
+        && jq -e . "$vscode_settings_file" >/dev/null 2>&1; then
+    tmp_settings=$(mktemp) || tmp_settings=""
+    if [[ -n "$tmp_settings" ]] && jq \
+        --arg bg "$background_color" --arg fg "$foreground_color" '
+        def setif(k; v): if has(k) then .[k] = v else . end;
+        setif("editor.background"; $bg)
+        | setif("sideBar.background"; $bg)
+        | setif("sideBar.border"; $bg)
+        | setif("sideBar.foreground"; $fg)
+        | setif("editorGroupHeader.tabsBackground"; $bg)
+        | setif("activityBar.background"; $bg)
+        | setif("activityBar.border"; $bg)
+        | setif("activityBar.foreground"; $fg)
+        | setif("tab.activeBackground"; $bg)
+        | setif("tab.activeForeground"; $fg)
+        | setif("tab.activeBorder"; $bg)
+        | setif("tab.border"; $bg)
+        | setif("tab.inactiveBackground"; $bg)
+        | setif("tab.inactiveForeground"; $fg)
+        | setif("terminal.foreground"; $fg)
+        | setif("terminal.background"; $bg)
+        ' "$vscode_settings_file" > "$tmp_settings"; then
+        mv "$tmp_settings" "$vscode_settings_file"
+    else
+        [[ -n "$tmp_settings" ]] && rm -f "$tmp_settings"
+    fi
+fi
+
+# Перезапуск/обновление компонентов и Hyprland.
+"${scripts_dir}/Refresh.sh"

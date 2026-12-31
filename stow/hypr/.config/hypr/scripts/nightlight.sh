@@ -18,12 +18,14 @@ if command -v hyprsunset &> /dev/null; then
                 echo "$value" > "$value_file"
                 notify-send "Nightlight" "Screen temp set to 5000K"
                 hyprsunset -t 5000
+                pkill -RTMIN+5 waybar 2>/dev/null || true
             ;;
             --def)
                 value=$default
                 echo "$value" > "$value_file"
                 notify-send "Nightlight" "Screen temp reset to default"
-                killall hyprsunset
+                killall hyprsunset 2>/dev/null || true
+                pkill -RTMIN+5 waybar 2>/dev/null || true
             ;;
         esac
     }

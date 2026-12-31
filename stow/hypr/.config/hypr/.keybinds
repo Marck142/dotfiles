@@ -37,6 +37,9 @@ Super + Tab  |  Обзор воркспейсов (сетка 4×4, hyprexpo)
 Super + Shift + Tab  |  Список окон (Rofi)
 Super + ЛКМ (зажать)  |  Переместить окно
 Super + ПКМ (зажать)  |  Изменить размер окна
+Super + P  |  Псевдотайлинг
+Super + Z  |  Приблизить (pypr zoom)
+Super + Shift + Z  |  Приблизить сильнее (pypr zoom ++0.5)
 
 Воркспейсы
 Super + 0-9  |  Переключиться на воркспейс 1-10
@@ -73,6 +76,13 @@ Super + Alt + U  |  Удалить дотфайлы
 Print  |  Скриншот
 Ctrl + Esc  |  Перезагрузить Waybar
 Ctrl + Alt + Esc  |  Скрыть/показать Waybar
+F12  |  Скриншот
+Alt + B  |  Сбросить браузер по умолчанию
+Super + Ctrl + V  |  Переключить VPN
+Ctrl + Super + D  |  Открыть сайт (ds)
+Ctrl + Super + G  |  Открыть сайт (gem)
+Super + Alt + P  |  Открыть сайт (porno)
+Shift + Super + G  |  Открыть GitHub
 
 Аудио и яркость
 F2 / XF86MonBrightnessDown  |  Уменьшить яркость
@@ -80,3 +90,6 @@ F3 / XF86MonBrightnessUp  |  Увеличить яркость
 F9 / XF86AudioMute  |  Выключить звук
 F10 / XF86AudioLowerVolume  |  Уменьшить громкость
 F11 / XF86AudioRaiseVolume  |  Увеличить громкость
+F6  |  Предыдущий трек
+F7  |  Пауза/воспроизведение
+F8  |  Следующий трек

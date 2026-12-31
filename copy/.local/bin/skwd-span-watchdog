@@ -1,0 +1,53 @@
+#!/bin/bash
+# Проверяет, что span-слой/рендерер действительно поднялся; при сбое
+# откатывается на штатный skwd-paper-v2 span без переката.
+set -u
+SRC="${1:-}"
+TYPE="${2:-static}"
+SPAN_CACHE="$HOME/.cache/skwd-wall/span"
+LOG="$SPAN_CACHE/span.log"
+QML="$HOME/.config/quickshell/skwd-parallax/shell.qml"
+V2="${SKWD_PAPER_V2:-}"
+if [ -z "$V2" ]; then
+    for _c in "$HOME/.local/share/skwd-paper-v2/usr/bin/skwd-paper-v2" \
+              "$HOME/.local/bin/skwd-paper-v2" \
+              "/usr/bin/skwd-paper-v2"; do
+        [ -x "$_c" ] && V2="$_c" && break
+    done
+fi
+sleep 3
+
+CUR_SRC=$(jq -r '.src // empty' "$SPAN_CACHE/source.json" 2>/dev/null)
+[ -n "$SRC" ] && [ "$CUR_SRC" = "$SRC" ] || exit 0
+
+fallback_v2() {
+    [ -x "$V2" ] || return 0
+    printf '{"active":false,"static":false,"kind":"static","slide":false,"pan":{},"version":0,"monitors":{}}\n' \
+        > "$SPAN_CACHE/parallax.json.tmp" 2>/dev/null || return 0
+    mv "$SPAN_CACHE/parallax.json.tmp" "$SPAN_CACHE/parallax.json" 2>/dev/null || true
+    pkill -f "^quickshell -p $QML$" 2>/dev/null || true
+    "$V2" apply '*' "$SRC" --fill-mode span --replace-all --transition --duration-ms 500 --mute true \
+        >/dev/null 2>>"$LOG" 9>&-
+}
+
+if [ "$TYPE" = "static" ]; then
+    need_fallback=0
+    if ! pgrep -f "^quickshell -p $QML$" >/dev/null 2>&1; then
+        need_fallback=1
+    else
+        layer_count=$(hyprctl layers 2>/dev/null | grep -c 'namespace: skwd-parallax')
+        mon_count=$(hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.disabled != true)] | length' 2>/dev/null || echo 0)
+        [ "${layer_count:-0}" -ge "${mon_count:-1}" ] || need_fallback=1
+    fi
+    if [ "$need_fallback" -eq 1 ]; then
+        echo "$(date -Is) watchdog: parallax не поднялся, fallback на skwd-paper-v2 span" >> "$LOG"
+        fallback_v2
+    fi
+else
+    if [ -x "$V2" ] && ! "$V2" status 2>/dev/null | jq -e --arg src "$SRC" \
+        '.result.assignments[]? | select(.fill_mode == "span" and .ready == true and (.source.path == $src))' >/dev/null 2>&1; then
+        echo "$(date -Is) watchdog: video span не готов, повторяю skwd-paper-v2 apply" >> "$LOG"
+        "$V2" apply '*' "$SRC" --fill-mode span --replace-all --transition --duration-ms 500 --mute true \
+            >/dev/null 2>>"$LOG" 9>&-
+    fi
+fi

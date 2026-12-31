@@ -1,2 +1,2 @@
--- Меняется только новым скриптом scripts/animations_toggle.sh.
+-- Меняется только новым скриптом lua57/scripts/animations_toggle.sh.
 return { animations = true }

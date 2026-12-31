@@ -1,0 +1,18 @@
+#!/bin/bash
+# Пересборка локального плагина hyprexpo под текущую версию Hyprland
+# (заголовки берутся из /var/cache/hyprpm/$USER/headersRoot, создаётся hyprpm update).
+set -euo pipefail
+url="https://github.com/sandwichfarm/hyprexpo.git"
+dest="$HOME/.local/lib/hyprland/hyprexpo.so"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git clone --depth 1 "$url" "$tmp/hyprexpo"
+cd "$tmp/hyprexpo"
+ver=$(hyprctl version 2>/dev/null | head -1 | awk '{print $2}') || ver=""
+if [[ -n "$ver" ]] && git fetch --depth 1 origin "tag" "v$ver" >/dev/null 2>&1; then
+    git checkout -q "v$ver" || true
+fi
+make all
+install -Dm755 hyprexpo.so "$dest"
+echo "hyprexpo собран под Hyprland ${ver:-unknown}: $dest"
+echo "Перезайди в сессию или выполни hyprctl reload."
