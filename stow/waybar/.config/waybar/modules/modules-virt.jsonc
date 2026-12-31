@@ -320,7 +320,6 @@
         "return-type": "json",
         "exec": "~/.config/hypr/scripts/Weather.sh",
         //"exec": "~/.config/waybar/scripts/Weather.py",
-        "exec-if": "ping wttr.in -c1",
         "tooltip" : true,
         "rotate": 90,
     },

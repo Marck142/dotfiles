@@ -116,9 +116,18 @@ copy_configs() {
             run cp -L -R --preserve=mode,timestamps "$actual" "$dst" || FAILED+=("копирование: $rel")
         done < <(find "$root" -mindepth 1 \( -type f -o -type l \) -print0)
     done
-    local weather="$HOME/.config/waybar/weather.conf"
-    if [[ ! -f "$weather" && -f "$HOME/.config/waybar/weather.conf.example" ]]; then
-        run cp "$HOME/.config/waybar/weather.conf.example" "$weather" || FAILED+=("weather.conf")
+    local weather="$HOME/.config/waybar/weather.conf" weather_city="" weather_answer=""
+    if [[ -f "$weather" ]]; then
+        weather_city=$(sed -n 's/^[[:space:]]*WEATHER_CITY=//p' "$weather" | head -1 | sed 's/^"//; s/"$//')
+    fi
+    [[ -n "$weather_city" ]] || weather_city="Москва"
+    if ((DRY)); then
+        echo "  + запросить город для погоды (по умолчанию Москва) -> $weather"
+    else
+        read -rp "Город для погоды Waybar [$weather_city]: " weather_answer || true
+        weather_answer=${weather_answer:-$weather_city}
+        mkdir -p "$(dirname "$weather")"
+        printf 'WEATHER_CITY="%s"\n' "$weather_answer" > "$weather" || FAILED+=("weather.conf")
     fi
     [[ -d "$bak" ]] && echo "  Заменённые файлы сохранены в $bak"
     return 0

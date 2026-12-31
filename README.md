@@ -31,13 +31,13 @@ cd ~/dotfiles
 ## Что подправить под себя
 - Видеодрайвер, микрокод процессора (`intel-ucode`/`amd-ucode`) и прочее железо в списки не входят.
 - Раскладка, мониторы, автозапуск: `~/.config/hypr`.
-- Ключ погоды для Waybar: `~/.config/waybar/weather.conf` (`YANDEX_API_KEY`).
+- Погода для Waybar: укажите город в `~/.config/waybar/weather.conf` (`WEATHER_CITY="Москва"`), API-ключ не нужен (Open-Meteo).
 
 ## Заметки
 - Цвета pywal копируются скриптом `pywal.sh` после генерации, поэтому повторно запускайте его при смене палитры.
 - Фон SDDM и обои не входят в репозиторий.
 - `skwd-span-apply` / `skwd-span-boot` / `skwd-span-watchdog` из `copy/.local/bin/` и `stow/quickshell/` добавляют продолжение обоев на второй монитор (span) и панорамный перекат обоев при смене воркспейса на одном мониторе. Для видео используется `skwd-paper-v2` из AUR-пакета `skwd-paper-bin`; при сбое слоя watchdog откатывается на обычный span.
 - Уведомление о 80% памяти вынесено в systemd-таймер `hypr-mem-warn.timer` (без вечного цикла `system.sh`).
-- Погода настраивается в локальном `~/.config/waybar/weather.conf` (он в `.gitignore`); при установке создаётся из `weather.conf.example`.
+- Погода работает через Open-Meteo без API-ключа: достаточно указать город в локальном `~/.config/waybar/weather.conf` (`WEATHER_CITY="Москва"`, файл в `.gitignore`). `install.sh` спрашивает город при установке, по умолчанию — Москва.
 - Локальный `hyprexpo.so` можно пересобрать после обновления Hyprland командой `~/.local/bin/rebuild-hyprexpo`.
 - После обновления Hyprland повторите `hyprpm update`, чтобы пересобрать плагины под новый ABI.
